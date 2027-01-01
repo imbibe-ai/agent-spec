@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="Imbibe AI, A Data Glacier Company. Agent Spec: Universal Specification for Agentic AI Development. Define Once. Build Consistently. Execute Anywhere." width="100%">
+  <img src="docs/assets/banner.png" alt="Imbibe AI, A Data Glacier Company. Agent Spec: Universal Specification for Agentic AI Development. Define Once. Build Consistently. Execute Anywhere." width="100%">
 </p>
 
 <p align="center">
