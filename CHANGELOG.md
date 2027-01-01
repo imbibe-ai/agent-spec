@@ -5,6 +5,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- `agent-spec` CLI (Phase 5, Typer): `init`, `add-agent`, `add-tool`, `add-skill`, `add-workflow`, `add-eval`, `new-spec`, `validate` (text or JSON, `--strict`), `status`, `explain`, `schema show|export`. Scaffolded projects validate with no warnings; edits keep comments (ruamel.yaml).
+- Lifecycle templates for every stage (constitution, spec, clarify, plan, tasks, release) and `agent_spec.lifecycle.status()`; docs/lifecycle.md and docs/cli.md.
 - Python SDK `agent_spec` (Phase 4): loader with discovery by `apiVersion` and `kind`, Pydantic v2 models for every kind, typed references, the `${{ }}` expression language, workflow graph helpers, effective-approval policy, and a validator with stable diagnostic codes `AS001`–`AS600`.
 - `pyproject.toml` packaging (`agent-spec`, Python 3.11+, Apache-2.0); schemas ship inside the wheel.
 - SPECIFICATION.md (v1alpha1), VISION.md, ARCHITECTURE.md, CONTRIBUTING.md, GOVERNANCE.md, SECURITY.md.

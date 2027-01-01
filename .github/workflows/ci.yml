@@ -22,4 +22,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
       - run: pytest
-      - run: python scripts/validate_examples.py
+      - run: agent-spec validate examples/research-assistant
+      - run: cd /tmp && agent-spec init smoke && agent-spec validate --strict smoke

@@ -17,7 +17,7 @@
 
 It is **not** another agent runtime. It composes the open standards that already exist and adds only what none of them cover.
 
-> **Status: pre-alpha.** The `v1alpha1` specification, schemas and Python SDK with its validator are here. The CLI, framework adapters and evaluation runner are arriving phase by phase; see the [roadmap](ROADMAP.md). Nothing is published to PyPI yet.
+> **Status: pre-alpha.** The `v1alpha1` specification, schemas, Python SDK, validator and CLI are here. Framework adapters and the evaluation runner are arriving phase by phase; see the [roadmap](ROADMAP.md). Nothing is published to PyPI yet.
 
 ## Why
 
@@ -108,24 +108,29 @@ The full worked example is in [`examples/research-assistant/`](examples/research
 ```bash
 git clone https://github.com/imbibe-ai/agent-spec && cd agent-spec
 pip install -e ".[dev]"
-pytest
+
+agent-spec init my-app && cd my-app
+agent-spec add-agent researcher --role "Find recent papers on a topic."
+agent-spec add-tool web-search --side-effects read --agent researcher
+agent-spec add-skill literature-review --agent researcher
+agent-spec add-workflow research --agents researcher,assistant --approval
+agent-spec validate
+agent-spec status
 ```
 
-Validate a project from Python:
+Every rule the validator applies has a stable code, listed in [SPECIFICATION.md](SPECIFICATION.md#9-validation-rules). The full command list is in [docs/cli.md](docs/cli.md), and the Constitution → Release stages in [docs/lifecycle.md](docs/lifecycle.md).
+
+From Python:
 
 ```python
 import agent_spec
 
 report = agent_spec.validate("examples/research-assistant")
-for d in report.diagnostics:
-    print(d.format(report.bundle.root))
-# evals/research-quality/eval.yaml [spec/metrics/2/metric]: warning AS404: ragas/faithfulness is computed by the 'ragas' runner ...
+print(report.ok, [d.code for d in report.diagnostics])   # True ['AS404']
 
 bundle = agent_spec.load_project("examples/research-assistant")
 print(bundle.agents["researcher"].doc.spec.role)
 ```
-
-Every rule the validator applies has a stable code, listed in [SPECIFICATION.md](SPECIFICATION.md#9-validation-rules).
 
 ## Documents
 
