@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: https://agentspec.imbibe.ai/schemas/v1alpha1/eval-suite.schema.yaml
-title: Agent Spec EvalSuite (evals/<suite>/eval.yaml)
+$id: https://uaps.imbibe.ai/schemas/v1alpha1/eval-suite.schema.yaml
+title: UAPS EvalSuite (evals/<suite>/eval.yaml)
 description: >
   A tool-neutral evaluation definition. It says what to evaluate (target,
   dataset, metrics, thresholds, budgets, requirements covered). How metrics are

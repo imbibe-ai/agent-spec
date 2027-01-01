@@ -2,7 +2,7 @@
 
 **Define Once. Build Consistently. Execute Anywhere.**
 
-Agent Spec is an open, framework-neutral way to describe an LLM or agentic application as files a person can read and a machine can check: which agents it has, what each may do, which skills and tools they use, how they work together, and how the team knows it works. From one description, teams validate, evaluate and build to the runtime they already use.
+Universal Agent Project Spec (UAPS) is an open, framework-neutral way to describe an LLM or agentic application as files a person can read and a machine can check: which agents it has, what each may do, which skills and tools they use, how they work together, and how the team knows it works. From one description, teams validate, evaluate and build to the runtime they already use.
 
 It is an open-source initiative by Imbibe AI.
 
@@ -10,16 +10,16 @@ It is an open-source initiative by Imbibe AI.
 
 An agent project today is spread across a coding-agent file (AGENTS.md), skills (Agent Skills), tool servers (MCP), framework code (LangGraph, OpenAI Agents SDK, CrewAI, Google ADK) and whichever evaluation tool the team picked. Each piece checks itself. Nothing says *this application is these agents, tools, prompts, models, evals and permissions* and checks that they fit together. Switching frameworks means rewriting. Permissions live in code review comments. Evals drift from requirements.
 
-## What Agent Spec is
+## What UAPS is
 
 - **A specification**: a small set of document kinds (Project, Agent, Tool, Workflow, EvalSuite) with JSON Schemas and rules for how they reference each other. See [SPECIFICATION.md](SPECIFICATION.md).
 - **A development lifecycle**: Constitution → Specify → Clarify → Plan → Tasks → Implement → Evaluate → Release, with templates for each stage, compatible with GitHub Spec Kit.
 - **Reference tooling**: a Python SDK, a validator, a CLI, an evaluation runner and adapters that build to LangGraph, the OpenAI Agents SDK, CrewAI and Google ADK.
 
-## What Agent Spec is not
+## What UAPS is not
 
 - **Not a runtime or orchestration framework.** Adapters build to existing runtimes. The small reference orchestrator exists so every target behaves the same on workflows, not to compete with them.
-- **Not a replacement for existing standards.** Skills stay `SKILL.md`. Tools stay MCP. Remote agents stay A2A. Traces stay OpenTelemetry. Agent Spec adds only what none of them define.
+- **Not a replacement for existing standards.** Skills stay `SKILL.md`. Tools stay MCP. Remote agents stay A2A. Traces stay OpenTelemetry. UAPS adds only what none of them define.
 - **Not a lowest common denominator.** Target-specific settings live under `x-<target>` keys. What a target cannot express fails the build loudly instead of disappearing.
 
 ## Principles

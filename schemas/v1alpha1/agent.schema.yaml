@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: https://agentspec.imbibe.ai/schemas/v1alpha1/agent.schema.yaml
-title: Agent Spec Agent (agents/<name>/agent.yaml)
+$id: https://uaps.imbibe.ai/schemas/v1alpha1/agent.schema.yaml
+title: UAPS Agent (agents/<name>/agent.yaml)
 description: >
   A portable agent definition: identity, role, instructions, model, tools,
   skills, memory, I/O contract, permissions and handoffs. Deliberately close to

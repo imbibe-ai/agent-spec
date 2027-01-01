@@ -4,7 +4,7 @@ import copy
 import pytest
 import yaml
 
-from agent_spec.schema import KIND_TO_SCHEMA, load_schemas, validator
+from uaps.schema import KIND_TO_SCHEMA, load_schemas, validator
 
 from conftest import RESEARCH
 
@@ -69,7 +69,7 @@ def test_human_step_needs_human_block():
 
 
 def test_export_json(tmp_path):
-    from agent_spec.schema import export_json
+    from uaps.schema import export_json
 
     written = export_json(tmp_path)
     assert {p.name for p in written} >= {"agent.schema.json", "common.schema.json"}

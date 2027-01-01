@@ -1,11 +1,11 @@
-apiVersion: agentspec.imbibe.ai/v1alpha1
+apiVersion: uaps.imbibe.ai/v1alpha1
 kind: Project
 metadata:
   name: docs-qa
   version: 0.1.0
   description: Answers questions about the (fictional) Orbit CLI from its documentation, with citations.
 spec:
-  agentspec: ">=0.1,<0.2"
+  uaps: ">=0.1,<0.2"
   license: Apache-2.0
   runtime:
     python: ">=3.11"

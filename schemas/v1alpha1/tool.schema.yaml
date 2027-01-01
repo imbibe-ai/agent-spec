@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: https://agentspec.imbibe.ai/schemas/v1alpha1/tool.schema.yaml
-title: Agent Spec native Tool (tools/<name>.yaml)
+$id: https://uaps.imbibe.ai/schemas/v1alpha1/tool.schema.yaml
+title: UAPS native Tool (tools/<name>.yaml)
 description: >
   Contract for a tool implemented inside this project. External tools are not
   declared here: they come from MCP servers listed in the manifest and are

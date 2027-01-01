@@ -1,8 +1,8 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: https://agentspec.imbibe.ai/schemas/v1alpha1/project.schema.yaml
-title: Agent Spec Project manifest (agent-project.yaml)
+$id: https://uaps.imbibe.ai/schemas/v1alpha1/project.schema.yaml
+title: UAPS Project manifest (agent-project.yaml)
 description: >
-  The one required Agent Spec file. It names the project, declares compatibility,
+  The one required UAPS file. It names the project, declares compatibility,
   model aliases, external skill and MCP sources, environments and build targets.
   Agents, tools, workflows and eval suites are discovered from their own files.
 type: object
@@ -14,13 +14,13 @@ properties:
   metadata: { $ref: "common.schema.yaml#/$defs/metadata" }
   spec:
     type: object
-    required: [agentspec]
+    required: [uaps]
     additionalProperties: false
     patternProperties:
       "^x-": {}
     properties:
-      agentspec:
-        description: Range of Agent Spec versions this project is written against (PEP 440 style).
+      uaps:
+        description: Range of UAPS versions this project is written against (PEP 440 style).
         type: string
         examples: [">=0.1,<0.2"]
 

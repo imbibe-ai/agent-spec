@@ -1,5 +1,5 @@
 {
-  "apiVersion": "agentspec.imbibe.ai/v1alpha1",
+  "apiVersion": "uaps.imbibe.ai/v1alpha1",
   "suite": "research-quality",
   "target": "workflow:research-pipeline",
   "buildTarget": "reference",
@@ -346,135 +346,135 @@
       "gen_ai.evaluation.name": "output-shape",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-001"
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-001"
     },
     {
       "gen_ai.evaluation.name": "output-shape",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-001"
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-001"
     },
     {
       "gen_ai.evaluation.name": "output-shape",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-001"
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-001"
     },
     {
       "gen_ai.evaluation.name": "output-shape",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-002"
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-002"
     },
     {
       "gen_ai.evaluation.name": "output-shape",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-002"
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-002"
     },
     {
       "gen_ai.evaluation.name": "output-shape",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-002"
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-002"
     },
     {
       "gen_ai.evaluation.name": "output-shape",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-003"
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-003"
     },
     {
       "gen_ai.evaluation.name": "output-shape",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-003"
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-003"
     },
     {
       "gen_ai.evaluation.name": "output-shape",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-003"
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-003"
     },
     {
       "gen_ai.evaluation.name": "cites-every-claim",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-001",
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-001",
       "gen_ai.evaluation.explanation": "every claim carries a citation"
     },
     {
       "gen_ai.evaluation.name": "cites-every-claim",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-001",
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-001",
       "gen_ai.evaluation.explanation": "every claim carries a citation"
     },
     {
       "gen_ai.evaluation.name": "cites-every-claim",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-001",
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-001",
       "gen_ai.evaluation.explanation": "every claim carries a citation"
     },
     {
       "gen_ai.evaluation.name": "cites-every-claim",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-002",
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-002",
       "gen_ai.evaluation.explanation": "every claim carries a citation"
     },
     {
       "gen_ai.evaluation.name": "cites-every-claim",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-002",
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-002",
       "gen_ai.evaluation.explanation": "every claim carries a citation"
     },
     {
       "gen_ai.evaluation.name": "cites-every-claim",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-002",
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-002",
       "gen_ai.evaluation.explanation": "every claim carries a citation"
     },
     {
       "gen_ai.evaluation.name": "cites-every-claim",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-003",
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-003",
       "gen_ai.evaluation.explanation": "every claim carries a citation"
     },
     {
       "gen_ai.evaluation.name": "cites-every-claim",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-003",
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-003",
       "gen_ai.evaluation.explanation": "every claim carries a citation"
     },
     {
       "gen_ai.evaluation.name": "cites-every-claim",
       "gen_ai.evaluation.score.value": 1.0,
       "gen_ai.evaluation.score.label": "pass",
-      "agentspec.eval.suite": "research-quality",
-      "agentspec.eval.case": "case-003",
+      "uaps.eval.suite": "research-quality",
+      "uaps.eval.case": "case-003",
       "gen_ai.evaluation.explanation": "every claim carries a citation"
     }
   ]

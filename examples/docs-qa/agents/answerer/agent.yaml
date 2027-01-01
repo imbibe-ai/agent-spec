@@ -1,4 +1,4 @@
-apiVersion: agentspec.imbibe.ai/v1alpha1
+apiVersion: uaps.imbibe.ai/v1alpha1
 kind: Agent
 metadata:
   name: answerer

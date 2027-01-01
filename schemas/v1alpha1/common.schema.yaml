@@ -1,12 +1,12 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: https://agentspec.imbibe.ai/schemas/v1alpha1/common.schema.yaml
-title: Agent Spec common definitions (v1alpha1, draft)
+$id: https://uaps.imbibe.ai/schemas/v1alpha1/common.schema.yaml
+title: UAPS common definitions (v1alpha1, draft)
 description: >
-  Shared building blocks for every Agent Spec document. Every document uses the
+  Shared building blocks for every UAPS document. Every document uses the
   same envelope: apiVersion, kind, metadata, spec.
 $defs:
   apiVersion:
-    const: agentspec.imbibe.ai/v1alpha1
+    const: uaps.imbibe.ai/v1alpha1
 
   name:
     description: >

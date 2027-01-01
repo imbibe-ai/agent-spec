@@ -1,4 +1,4 @@
-# Agent Spec Specification · v1alpha1
+# Universal Agent Project Spec (UAPS) · Specification · v1alpha1
 
 > Status: **alpha**. `v1alpha1` may change in incompatible ways until `v1`. Every change is listed in [CHANGELOG.md](CHANGELOG.md). The JSON Schemas in [`schemas/v1alpha1/`](schemas/v1alpha1/) are normative for document shape; this document is normative for everything the schemas cannot express (discovery, references, expressions, validation rules and the build contract).
 
@@ -6,9 +6,9 @@ The key words MUST, MUST NOT, SHOULD and MAY are to be read as described in RFC 
 
 ## 1. Scope
 
-Agent Spec describes an LLM or agentic application as a set of files: a project manifest, agents, native tools, workflows and evaluation suites. It reuses other standards instead of redefining them:
+UAPS describes an LLM or agentic application as a set of files: a project manifest, agents, native tools, workflows and evaluation suites. It reuses other standards instead of redefining them:
 
-| Concern | Standard used | What Agent Spec adds |
+| Concern | Standard used | What UAPS adds |
 |---|---|---|
 | Coding-agent instructions | [AGENTS.md](https://agents.md/) | Nothing. `init` writes one. |
 | Skills | [Agent Skills](https://agentskills.io/specification) (`SKILL.md`) | Sources, pins and which agents bind them |
@@ -23,10 +23,10 @@ Out of scope: agent runtime semantics (reasoning loops), tool wire protocols, me
 
 ### 2.1 Envelope
 
-Every Agent Spec document is a YAML (or JSON) mapping with four keys:
+Every UAPS document is a YAML (or JSON) mapping with four keys:
 
 ```yaml
-apiVersion: agentspec.imbibe.ai/v1alpha1   # MUST be exactly this for v1alpha1
+apiVersion: uaps.imbibe.ai/v1alpha1   # MUST be exactly this for v1alpha1
 kind: Agent                                # Project | Agent | Tool | Workflow | EvalSuite
 metadata:
   name: researcher                         # see 2.2
@@ -59,14 +59,14 @@ Keys that start with `x-` are target-specific extensions (`x-langgraph`, `x-open
 ## 3. Project layout and discovery
 
 1. The project root is the folder that holds `agent-project.yaml`. It is the only required file and MUST contain exactly one document of kind `Project`.
-2. The loader reads every `*.yaml` and `*.yml` file under the component paths (`spec.paths.agents`, `tools`, `workflows`, `evals`; defaults `agents`, `tools`, `workflows`, `evals`). A file whose `apiVersion` is in the `agentspec.imbibe.ai` group is indexed by `kind` and `metadata.name`; other YAML files (datasets, configuration for other tools) are ignored.
-3. An Agent Spec document outside those paths is reported (AS104) and ignored, except under `spec.paths.build`.
+2. The loader reads every `*.yaml` and `*.yml` file under the component paths (`spec.paths.agents`, `tools`, `workflows`, `evals`; defaults `agents`, `tools`, `workflows`, `evals`). A file whose `apiVersion` is in the `uaps.imbibe.ai` group is indexed by `kind` and `metadata.name`; other YAML files (datasets, configuration for other tools) are ignored.
+3. An UAPS document outside those paths is reported (AS104) and ignored, except under `spec.paths.build`.
 4. Skills are the subfolders of `spec.paths.skills` (default `skills`) that contain a `SKILL.md`, plus the manifest's `spec.skills` entries. A manifest entry with a `path` source is loaded and checked like a local skill. A `git` source MUST pin a full 40-character commit; it is not fetched by validation.
 5. Prompts are files under `spec.paths.prompts` (default `prompts`) with one of the suffixes `.md`, `.prompt` (Dotprompt), `.prompty`, `.txt`, `.jinja`, `.j2`. A prompt's name is its `name` frontmatter key or the file stem; its version is its `version` frontmatter key. All other frontmatter belongs to the prompt format and is passed through.
 6. Two components of the same kind MUST NOT share a name (AS011).
 7. Folders named `.git`, `.venv`, `venv`, `node_modules` and `__pycache__` are never read.
 
-Recommended layout (what `agent-spec init` writes):
+Recommended layout (what `uaps init` writes):
 
 ```text
 my-project/
@@ -188,13 +188,13 @@ Metrics are named `<runner>/<metric>`. The built-in runner provides:
 | `builtin/llm-judge` | the `judge` model scores the output from 0 to 1 against `params.rubric`, at or above `params.passScore` (default `threshold.min`, else 0.5) | `rubric`, `passScore` |
 | `builtin/tool-called` | the run called every tool in `params.tools` | `tools`, `forbid` |
 
-A metric passes its `threshold` when the mean score is within `min`/`max` and the share of passing cases is at least `passRate`; with no threshold every case must pass. With `repetitions: k` a case passes only if all k runs pass. A run that fails with an error scores 0. A metric whose runner is not installed is skipped and MUST NOT count as passed. `budgets` fail the suite when the p95 latency or the mean tokens or cost per case exceed them. Cost is computed from an optional `x-pricing: {inputPerMTok, outputPerMTok}` extension on the model profile. `regression.maxDrop` fails a metric whose mean drops by more than that amount against the baseline results file. A suite with `gate: true` fails `agent-spec evaluate`.
+A metric passes its `threshold` when the mean score is within `min`/`max` and the share of passing cases is at least `passRate`; with no threshold every case must pass. With `repetitions: k` a case passes only if all k runs pass. A run that fails with an error scores 0. A metric whose runner is not installed is skipped and MUST NOT count as passed. `budgets` fail the suite when the p95 latency or the mean tokens or cost per case exceed them. Cost is computed from an optional `x-pricing: {inputPerMTok, outputPerMTok}` extension on the model profile. `regression.maxDrop` fails a metric whose mean drops by more than that amount against the baseline results file. A suite with `gate: true` fails `uaps evaluate`.
 
 Results SHOULD be reported with the OpenTelemetry `gen_ai.evaluation.*` attribute names (`gen_ai.evaluation.name`, `gen_ai.evaluation.score.value`, `gen_ai.evaluation.score.label`, `gen_ai.evaluation.explanation`).
 
 ## 8. Build targets
 
-`agent-spec build --target <t>` turns a valid project into a runnable application for one framework. A target:
+`uaps build --target <t>` turns a valid project into a runnable application for one framework. A target:
 
 1. MUST declare which portable features it supports natively, supports by emulation, or does not support.
 2. MUST fail the build, naming the feature and the file, when the project uses a feature the target does not support. It MUST NOT drop it silently.
@@ -206,7 +206,7 @@ The portable feature set and each target's support are listed in [docs/portabili
 
 ## 9. Validation rules
 
-A conforming validator MUST report every rule below with its code. **Errors** make the project invalid; **warnings** do not. Codes `AS7xx` come from a build target's check (`agent-spec validate --target` and `agent-spec build`).
+A conforming validator MUST report every rule below with its code. **Errors** make the project invalid; **warnings** do not. Codes `AS7xx` come from a build target's check (`uaps validate --target` and `uaps build`).
 
 | Code | Severity | Rule |
 |---|---|---|
@@ -220,7 +220,7 @@ A conforming validator MUST report every rule below with its code. **Errors** ma
 | `AS101` | warning | metadata.name does not match the file or folder name |
 | `AS102` | error | SKILL.md has no valid YAML frontmatter |
 | `AS103` | error | Skill name does not match its folder |
-| `AS104` | warning | Agent Spec document outside the discovery paths |
+| `AS104` | warning | UAPS document outside the discovery paths |
 | `AS105` | error | Embedded input/output schema is not a valid JSON Schema |
 | `AS201` | error | Model alias not declared in the manifest |
 | `AS202` | error | Native tool not found |
@@ -273,12 +273,12 @@ A conforming validator MUST report every rule below with its code. **Errors** ma
 ## 10. Versioning and compatibility
 
 - The `apiVersion` carries the specification version. `v1alpha1` documents stay readable by every `0.x` release of the reference tooling; later alphas will ship a converter.
-- The manifest's `spec.agentspec` is the range of tooling versions the project was written for (PEP 440 specifier). Tools SHOULD warn when they are outside it.
+- The manifest's `spec.uaps` is the range of tooling versions the project was written for (PEP 440 specifier). Tools SHOULD warn when they are outside it.
 - Once `v1` is published, a field or rule is removed only after a deprecation period of at least 12 months, following MCP's practice.
 
 ## 11. Conformance
 
 - A **document** conforms when it validates against its kind's schema.
-- A **project** conforms when `agent-spec validate` reports no errors.
+- A **project** conforms when `uaps validate` reports no errors.
 - A **validator** conforms when it passes `tests/test_validator.py` (one case per rule in section 9).
-- A **build target** conforms when it passes the conformance suite in `agent_spec.conformance` (`agent-spec conformance --target <t>`); see [docs/conformance.md](docs/conformance.md).
+- A **build target** conforms when it passes the conformance suite in `uaps.conformance` (`uaps conformance --target <t>`); see [docs/conformance.md](docs/conformance.md).

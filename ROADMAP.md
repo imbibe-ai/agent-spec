@@ -6,10 +6,10 @@
 |---|---|---|
 | 1. Research | #1–#4 (merged) | Competitive and gap analysis, architecture, structure, draft schemas |
 | 2–3. Vision, scope, schemas | in #5 | VISION.md, SPECIFICATION.md (v1alpha1), GOVERNANCE.md; schemas final for the MVP kinds |
-| 4. SDK + validator | #5 | `agent_spec` package, Pydantic models, 60 validation rules with codes |
-| 5. CLI + scaffolding | #6 | `agent-spec init`, `add-*`, `new-spec`, `validate`, `status`; lifecycle templates |
+| 4. SDK + validator | #5 | `uaps` package, Pydantic models, 60 validation rules with codes |
+| 5. CLI + scaffolding | #6 | `uaps init`, `add-*`, `new-spec`, `validate`, `status`; lifecycle templates |
 | 6. Adapters | #7 | LangGraph, OpenAI Agents SDK, CrewAI, Google ADK; portability matrix; build reports |
-| 7. Evaluation | #8 | `agent-spec evaluate`, built-in metrics, budgets, baselines, reports; conformance suite (27/27 on all four) |
+| 7. Evaluation | #8 | `uaps evaluate`, built-in metrics, budgets, baselines, reports; conformance suite (27/27 on all four) |
 | 8. Examples | #9 | research-assistant, docs-qa (RAG), refund-approvals (human in the loop); getting-started guide |
 
 The MVP scope below was exceeded in one place: CrewAI and Google ADK targets, planned for v0.2, are in the MVP because the shared runtime made them cheap and the conformance suite keeps them honest.
@@ -45,8 +45,8 @@ The smallest release that is useful on its own and proves the idea:
 | **1. Research** *(this PR)* | Competitive and gap analysis, architecture, boundaries, folder structure, draft schemas, roadmap | Reviewed and agreed; decisions D1–D3 settled |
 | **2. Vision and scope** | VISION.md, terminology, SPECIFICATION.md skeleton, governance draft | Terminology used consistently across docs |
 | **3. Schemas** | v1alpha1 schemas final for MVP kinds; Policy/Pipeline/Deployment drafts; JSON Schema published | Example projects validate; negative tests for each rule |
-| **4. SDK + validator** | `agent_spec` package, Pydantic models, cross-reference pass | 100% of schema rules and cross-ref rules covered by tests |
-| **5. CLI + scaffolding** | Typer CLI, `init` templates (incl. AGENTS.md), `add-*` commands | `agent-spec init x && agent-spec validate` passes in CI |
+| **4. SDK + validator** | `uaps` package, Pydantic models, cross-reference pass | 100% of schema rules and cross-ref rules covered by tests |
+| **5. CLI + scaffolding** | Typer CLI, `init` templates (incl. AGENTS.md), `add-*` commands | `uaps init x && uaps validate` passes in CI |
 | **6. Adapters** | OpenAI Agents SDK and LangGraph builders; portability matrix as generated docs | Example runs on both targets with identical eval results within tolerance |
 | **7. Evaluation** | Built-in runner, budgets, regression baselines, OTel `gen_ai.evaluation.*` export; conformance suite for adapters | Adapters pass the conformance suite |
 | **8. Examples** | Research assistant, a RAG Q&A app, a human-approval workflow | Each example documented and green in CI |
@@ -59,10 +59,10 @@ The smallest release that is useful on its own and proves the idea:
 
 ## Decisions needed before Phase 2
 
-- **D1 Naming** (Oracle already publishes "Open Agent Specification (Agent Spec)").
+- **D1 Naming** (Oracle already publishes "Open Agent Specification (Agent Spec)"): **decided.** The project is Universal Agent Project Spec (UAPS), with `uaps` as the Python package and CLI.
 - **D2 Agent/workflow format**: own small core with Oracle export (proposed) or adopt Oracle's format.
 - **D3 Lifecycle**: extend Spec Kit (proposed) or build our own.
 
-Until D1–D3 are decided, the implementation follows the proposed options: the name stays `agent-spec`, agents and workflows use our own small core, and lifecycle templates stay compatible with Spec Kit's layout.
+Until D2 and D3 are decided, the implementation follows the proposed options: agents and workflows use our own small core, and lifecycle templates stay compatible with Spec Kit's layout.
 
 - **Home repo**: settled. The project lives at [`imbibe-ai/agent-spec`](https://github.com/imbibe-ai/agent-spec); it moved there from a personal repository with its history, issues and pull requests.

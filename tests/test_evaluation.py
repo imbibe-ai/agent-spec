@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-import agent_spec
-from agent_spec.evaluation import evaluate, junit, markdown
-from agent_spec.runtime import Call, Final, Script, ScriptedApprovals
+import uaps
+from uaps.evaluation import evaluate, junit, markdown
+from uaps.runtime import Call, Final, Script, ScriptedApprovals
 
 from conftest import RESEARCH
 
@@ -22,7 +22,7 @@ def fixtures():
 
 def run_example(bundle=None, **kw):
     fx = fixtures()
-    return evaluate(bundle or agent_spec.load_project(RESEARCH), target="reference", script=kw.pop("script", fx.script()),
+    return evaluate(bundle or uaps.load_project(RESEARCH), target="reference", script=kw.pop("script", fx.script()),
                     approvals=kw.pop("approvals", fx.approvals()), tool_overrides=fx.TOOL_OVERRIDES, **kw)
 
 
@@ -63,8 +63,8 @@ def _suite(project, metrics, **spec):
     rows = [{"id": "a", "input": {"title": "Deep RAG", "authors": ["Lee", "Kim"], "year": 2025}, "expected": {"citation": "Lee & Kim (2025). Deep RAG."}},
             {"id": "b", "input": {"title": "X", "authors": ["Solo"], "year": 2020}, "expected": {"citation": "wrong"}}]
     project.write("evals/research-quality/datasets/golden.jsonl", "\n".join(json.dumps(r) for r in rows) + "\n")
-    b = agent_spec.load_project(project.root)
-    assert agent_spec.validate(b).ok, [d.format() for d in agent_spec.validate(b).errors]
+    b = uaps.load_project(project.root)
+    assert uaps.validate(b).ok, [d.format() for d in uaps.validate(b).errors]
     return evaluate(b, target="reference", script=Script({})).suites[0]
 
 
@@ -100,7 +100,7 @@ def test_budget_breach(project):
 
 def test_not_gating_suite_does_not_fail_the_report(project):
     _suite(project, [{"name": "exact", "category": "correctness", "metric": "builtin/exact-match"}], gate=False)
-    rep = evaluate(agent_spec.load_project(project.root), target="reference", script=Script({}))
+    rep = evaluate(uaps.load_project(project.root), target="reference", script=Script({}))
     assert not rep.suites[0].passed and rep.passed
 
 
@@ -109,7 +109,7 @@ def test_regression_against_baseline(project, tmp_path):
     (tmp_path / "base.json").write_text(json.dumps(base))
     _suite(project, [{"name": "exact", "category": "correctness", "metric": "builtin/exact-match", "threshold": {"passRate": 0.5}}],
            regression={"maxDrop": 0.1})
-    rep = evaluate(agent_spec.load_project(project.root), target="reference", script=Script({}), baseline=tmp_path / "base.json")
+    rep = evaluate(uaps.load_project(project.root), target="reference", script=Script({}), baseline=tmp_path / "base.json")
     m = rep.suites[0].metrics[0]
     assert m.baseline == 1.0 and not m.passed and "dropped" in m.reasons[0]
 
@@ -125,7 +125,7 @@ def test_pass_k_needs_every_repetition(project):
                    "metrics": [{"name": "shape", "category": "correctness", "metric": "builtin/json-schema", "threshold": {"passRate": 1.0}}]}
     project.write("evals/research-quality/eval.yaml", doc)
     project.write("evals/research-quality/datasets/golden.jsonl", '{"id": "a", "input": {"papers": []}}\n{"id": "b", "input": {"papers": []}}\n')
-    s = evaluate(agent_spec.load_project(project.root), target="reference", script=Script({"writer": writer})).suites[0]
+    s = evaluate(uaps.load_project(project.root), target="reference", script=Script({"writer": writer})).suites[0]
     assert s.metrics[0].pass_rate == 0.5  # case a failed one of its two runs
     assert not s.passed
 
@@ -144,12 +144,12 @@ def test_reports():
 def test_cli_evaluate(project):
     from typer.testing import CliRunner
 
-    from agent_spec.cli import app
+    from uaps.cli import app
 
     r = CliRunner().invoke(app, ["evaluate", "--project", str(project.root), "--fixtures", str(FIX)])
     assert r.exit_code == 0, r.output
     assert "✓ research-quality" in r.output
-    out = project.root / ".agentspec" / "results"
+    out = project.root / ".uaps" / "results"
     assert (out / "research-quality.json").is_file() and (out / "research-quality.junit.xml").is_file()
     r = CliRunner().invoke(app, ["evaluate", "--project", str(project.root), "--fixtures", str(FIX), "--format", "json"])
     assert json.loads(r.output)["passed"] is True
@@ -159,10 +159,10 @@ def test_cli_evaluate(project):
 
 def test_cost_from_pricing(project):
     """x-pricing on a model profile turns recorded tokens into cost."""
-    from agent_spec.adapters import get_adapter
+    from uaps.adapters import get_adapter
 
     project.edit("agent-project.yaml", lambda d: d["spec"]["models"]["default"].update({"x-pricing": {"inputPerMTok": 2.0, "outputPerMTok": 8.0}}))
-    b = agent_spec.load_project(project.root)
+    b = uaps.load_project(project.root)
 
     def writer(run):
         run.usage.input_tokens, run.usage.output_tokens = 1000, 500

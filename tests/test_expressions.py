@@ -1,6 +1,6 @@
 import pytest
 
-from agent_spec import expressions as ex
+from uaps import expressions as ex
 
 CTX = {
     "workflow": {"input": {"topic": "rag", "n": 3}},

@@ -1,13 +1,13 @@
 """Offline fixtures for the research-quality suite.
 
-    agent-spec evaluate --fixtures evals/research-quality/fixtures.py                 # reference target
-    agent-spec evaluate --fixtures evals/research-quality/fixtures.py -t langgraph    # a real framework, scripted model
+    uaps evaluate --fixtures evals/research-quality/fixtures.py                 # reference target
+    uaps evaluate --fixtures evals/research-quality/fixtures.py -t langgraph    # a real framework, scripted model
 
 A scripted model stands in for the LLM and the arXiv MCP server is replaced
 by a small in-memory catalogue, so the suite runs in CI without keys or network.
 Run without --fixtures to evaluate with the real models and MCP server.
 """
-from agent_spec.runtime import Call, Final, Script, ScriptedApprovals
+from uaps.runtime import Call, Final, Script, ScriptedApprovals
 
 CATALOGUE = {
     "retrieval-augmented generation evaluation": [
