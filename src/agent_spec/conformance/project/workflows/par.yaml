@@ -1,0 +1,30 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Workflow
+metadata:
+  name: par
+spec:
+  input: { type: object, properties: { message: { type: string } } }
+  state:
+    a: { type: string }
+    b: { type: string }
+  steps:
+    - { id: start, type: tool, tool: tool:echo, with: { text: "${{ workflow.input.message }}" } }
+    - id: left
+      type: tool
+      tool: tool:lookup
+      needs: [start]
+      with: { text: "left ${{ steps.start.output.text }}" }
+      writes: { a: "${{ steps.left.output.text }}" }
+    - id: right
+      type: tool
+      tool: tool:echo
+      needs: [start]
+      with: { text: "right" }
+      writes: { b: "${{ steps.right.output.text }}" }
+    - id: join
+      type: tool
+      tool: tool:echo
+      needs: [left, right]
+      with: { text: "${{ state.a }}+${{ state.b }}" }
+  output:
+    from: { joined: "${{ steps.join.output.text }}" }

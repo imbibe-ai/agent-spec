@@ -342,6 +342,111 @@ def run(
     typer.echo(json.dumps(result.output, indent=2, default=str))
 
 
+# ---------------------------------------------------------------- evaluate / conformance
+
+def _load_fixtures(path: Path) -> dict:
+    """A Python file that may define SCRIPT (or script()), TOOL_OVERRIDES and APPROVALS (or approvals())."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("agent_spec_fixtures", path)
+    if spec is None or spec.loader is None:
+        _fail(ValueError(f"cannot load fixtures from {path}"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)  # the project's own test code, run on the user's request
+    out = {}
+    script = getattr(mod, "script", None) or getattr(mod, "SCRIPT", None)
+    if script is not None:
+        out["script"] = script() if callable(script) and not hasattr(script, "next") else script
+    if hasattr(mod, "TOOL_OVERRIDES"):
+        out["tool_overrides"] = mod.TOOL_OVERRIDES
+    approvals = getattr(mod, "approvals", None) or getattr(mod, "APPROVALS", None)
+    if approvals is not None:
+        out["approvals"] = approvals() if callable(approvals) and not hasattr(approvals, "requests") else approvals
+    return out
+
+
+@app.command()
+def evaluate(
+    suites: Optional[List[str]] = typer.Argument(None, help="Suite names (default: all)."),
+    target: Optional[str] = typer.Option(None, "--target", "-t", help="Build target to run on (default: reference with --fixtures, else the manifest's first target)."),
+    fixtures: Optional[Path] = typer.Option(None, help="Python file with SCRIPT, TOOL_OVERRIDES and APPROVALS for offline runs."),
+    env: Optional[str] = typer.Option(None, help="Environment from the manifest."),
+    output: str = typer.Option("text", "--format", help="text, json or markdown."),
+    out: Optional[Path] = typer.Option(None, help="Folder for result files (default: .agentspec/results)."),
+    baseline: Optional[Path] = typer.Option(None, help="Previous results JSON to compare against (overrides regression.baseline)."),
+    yes: bool = typer.Option(False, "--yes", help="Approve every request (trusted local runs only)."),
+    path: Optional[Path] = typer.Option(None, "--project"),
+) -> None:
+    """Run eval suites (stage 7 of the lifecycle). Exit 1 if a gating suite fails."""
+    from .evaluation import evaluate as run_eval, markdown, write_reports
+    from .runtime.context import approve_all
+
+    root = _root(path)
+    bundle = load_project(root)
+    report = run_validate(bundle)
+    if report.errors:
+        _fail(ValueError(f"the project has {len(report.errors)} validation error(s); run agent-spec validate"))
+    kw = _load_fixtures(fixtures) if fixtures else {}
+    if yes:
+        kw["approvals"] = approve_all
+    chosen = target or ("reference" if "script" in kw else (bundle.project.spec.targets[0] if bundle.project.spec.targets else None))
+    if chosen is None:
+        _fail(ValueError("choose a build target with --target, or pass --fixtures to run offline on the reference target"))
+    adapter = _adapter(chosen)
+    if not adapter.available():
+        _fail(ValueError(f"{adapter.title} is not installed: pip install 'agent-spec[{adapter.extra}]'"))
+    unknown = [s for s in (suites or []) if s not in bundle.evals]
+    if unknown:
+        _fail(ValueError(f"no eval suite named {', '.join(unknown)}; suites: {', '.join(sorted(bundle.evals))}"))
+    result = run_eval(bundle, suites or None, target=chosen, baseline=baseline, environment=env or next(iter(bundle.project.spec.environments), None), **kw)
+    formats = {n: list(le.doc.spec.report.formats) for n, le in bundle.evals.items()}
+    files = write_reports(result, root, formats, out)
+    if output == "json":
+        typer.echo(json.dumps(result.to_dict(), indent=2, default=str))
+    elif output == "markdown":
+        typer.echo("\n".join(markdown(s) for s in result.suites))
+    else:
+        for s in result.suites:
+            mark = "✓" if s.passed else "✗"
+            typer.secho(f"{mark} {s.suite} ({s.target} on {s.build_target}, {len(s.cases)} run(s)){'' if s.gate else ' [not gating]'}",
+                        fg="green" if s.passed else "red")
+            for m in s.metrics:
+                if m.skipped:
+                    typer.echo(f"    - {m.name}: skipped ({m.skipped})")
+                else:
+                    typer.echo(f"    {'✓' if m.passed else '✗'} {m.name}: mean {m.mean:.3f}, pass rate {m.pass_rate:.0%}" + ("" if m.passed else f" ({'; '.join(m.reasons)})"))
+            for r in s.reasons:
+                if r.startswith("budget") or r.startswith("baseline"):
+                    typer.echo(f"    ! {r}")
+        typer.echo("results: " + ", ".join(_rel(f, root) for f in files))
+    raise typer.Exit(0 if result.passed else 1)
+
+
+@app.command()
+def conformance(
+    target: str = typer.Option(..., "--target", "-t", help="Build target to check."),
+    output: str = typer.Option("text", "--format", help="text or json."),
+) -> None:
+    """Run the conformance suite against a build target (SPECIFICATION.md section 11)."""
+    from .conformance import run_conformance
+
+    adapter = _adapter(target)
+    if not adapter.available():
+        _fail(ValueError(f"{adapter.title} is not installed: pip install 'agent-spec[{adapter.extra}]'"))
+    rep = run_conformance(adapter)
+    if output == "json":
+        typer.echo(json.dumps({"target": rep.target, "passed": rep.passed, "failures": rep.failures(),
+                               "scenarios": [r.scenario.name for r in rep.results]}, indent=2))
+    else:
+        for r in rep.results:
+            typer.secho(f"{'✓' if r.passed else '✗'} {r.scenario.name}: {r.scenario.description}", fg=None if r.passed else "red")
+            for p in r.problems:
+                typer.echo(f"    {p.splitlines()[0]}")
+        n = sum(r.passed for r in rep.results)
+        typer.secho(f"{target}: {n}/{len(rep.results)} scenarios passed", fg="green" if rep.passed else "red")
+    raise typer.Exit(0 if rep.passed else 1)
+
+
 # ---------------------------------------------------------------- schema
 
 @schema_app.command("export")

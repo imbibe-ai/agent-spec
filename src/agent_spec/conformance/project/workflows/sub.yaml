@@ -1,0 +1,10 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Workflow
+metadata:
+  name: sub
+spec:
+  steps:
+    - { id: inner, type: workflow, workflow: workflow:loop }
+    - { id: wrap, type: tool, tool: tool:echo, needs: [inner], with: { text: "inner said ${{ steps.inner.output.last }}" } }
+  output:
+    from: { text: "${{ steps.wrap.output.text }}" }

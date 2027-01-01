@@ -163,6 +163,10 @@ class LangGraphExecutor:
         limits = agent.doc.spec.permissions.limits
         recursion = 2 * (limits.max_tool_calls or 20) + 5 if limits else 45
         result = await graph.ainvoke({"messages": [HumanMessage(content=message)]}, {"recursion_limit": recursion})
+        for m in result["messages"]:
+            um = getattr(m, "usage_metadata", None) or {}
+            run.usage.input_tokens += int(um.get("input_tokens", 0) or 0)
+            run.usage.output_tokens += int(um.get("output_tokens", 0) or 0)
         content = result["messages"][-1].content
         return content if isinstance(content, str) else "".join(p.get("text", "") for p in content if isinstance(p, dict))
 

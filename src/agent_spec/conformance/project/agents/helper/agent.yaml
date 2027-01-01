@@ -1,0 +1,15 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Agent
+metadata:
+  name: helper
+spec:
+  role: Finish tasks handed over by other agents.
+  instructions:
+    text: Answer with a JSON object.
+  model: model:default
+  strategy: single-turn
+  output:
+    type: object
+    required: [answer]
+    properties:
+      answer: { type: string }

@@ -1,0 +1,2 @@
+{"id": "hello", "input": {"message": "hello"}, "expected": ["hello"]}
+{"id": "bye", "input": {"message": "bye"}, "expected": ["bye"]}

@@ -91,12 +91,18 @@ class Engine:
 
     async def _dispatch(self, r: Ref, input: Any) -> RunResult:
         if r.kind == "agent":
+            if r.name not in self.bundle.agents:
+                raise RunError(f"agent {r.name!r} not found")
             out = await self.run_agent(r.name, input)
             return RunResult(out, self.trace)
         if r.kind == "workflow":
             out, steps, state = await self.run_workflow(r.name, input)
             return RunResult(out, self.trace, steps, state)
-        raise RunError(f"cannot run {r}; run an agent: or workflow: reference")
+        if r.kind in ("tool", "mcp"):
+            tool = self.step_tool(str(r))
+            run = AgentRun(agent="direct", input=input, trace=self.trace, approvals=self.approvals)
+            return RunResult(await tool.call(input or {}, run), self.trace)
+        raise RunError(f"cannot run {r}; run an agent:, workflow: or tool: reference")
 
     def _agents_reachable(self, r: Ref) -> list[str]:
         seen: list[str] = []
@@ -167,13 +173,31 @@ class Engine:
             raw = await (asyncio.wait_for(coro, timeout) if timeout else coro)
         except asyncio.TimeoutError as e:
             raise RunError(f"agent {name!r} did not finish within {timeout}s") from e
+        except Exception as e:
+            if run.aborted is not None and run.aborted is not e:
+                raise run.aborted from e  # the framework wrapped our error; surface the original
+            raise
+        if run.aborted is not None:  # the framework caught the error and let the model carry on
+            raise run.aborted
+        run.usage.cost_usd = self._cost(agent, run)
+        self.trace.usage.add(run.usage)
         if run.handoff_output is not None:
             output = run.handoff_output
         else:
             output = agent_io.parse_output(raw, agent.doc.spec.output)
         output = guardrails.apply(self.bundle, agent, "output", output, run)
-        self.trace.add("agent.end", name, output=output, run=run.run_id, handoff=run.handoff_to)
+        self.trace.add("agent.end", name, output=output, run=run.run_id, handoff=run.handoff_to,
+                       usage={"input_tokens": run.usage.input_tokens, "output_tokens": run.usage.output_tokens, "cost_usd": run.usage.cost_usd})
         return output
+
+    def _cost(self, agent: Loaded[Agent], run: AgentRun) -> float:
+        """Cost from the model profile's optional ``x-pricing: {inputPerMTok, outputPerMTok}`` (USD per million tokens)."""
+        m = agent.doc.spec.model
+        cfg = self.bundle.project.spec.models.get(Ref.parse(m).name) if isinstance(m, str) and try_parse(m) else (m if not isinstance(m, str) else None)
+        pricing = cfg.extensions.get("x-pricing") if cfg is not None else None
+        if not isinstance(pricing, dict):
+            return 0.0
+        return (run.usage.input_tokens * float(pricing.get("inputPerMTok", 0)) + run.usage.output_tokens * float(pricing.get("outputPerMTok", 0))) / 1_000_000
 
     # ------------------------------------------------------------ tools as steps
     def step_tool(self, ref: str) -> PortableTool:

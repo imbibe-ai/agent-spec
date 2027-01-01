@@ -1,0 +1,21 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Tool
+metadata:
+  name: danger
+spec:
+  description: Conformance tool danger.
+  implementation:
+    python: src/tools/conformance.py:danger
+  input:
+    type: object
+    required: [text]
+    properties:
+      text: { type: string }
+  output:
+    type: object
+    properties:
+      text: { type: string }
+  sideEffects: external
+  approval: always
+  errors:
+    - { code: BOOM, description: The fail tool always fails. }

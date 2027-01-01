@@ -17,7 +17,7 @@
 
 It is **not** another agent runtime. It composes the open standards that already exist and adds only what none of them cover.
 
-> **Status: pre-alpha.** The `v1alpha1` specification, schemas, Python SDK, validator, CLI and build targets for LangGraph, the OpenAI Agents SDK, CrewAI and Google ADK are here. The evaluation runner is arriving next; see the [roadmap](ROADMAP.md). Nothing is published to PyPI yet.
+> **Status: pre-alpha.** The `v1alpha1` specification, schemas, Python SDK, validator, CLI and build targets for LangGraph, the OpenAI Agents SDK, CrewAI and Google ADK, the evaluation runner and the conformance suite are here. More end-to-end examples are arriving next; see the [roadmap](ROADMAP.md). Nothing is published to PyPI yet.
 
 ## Why
 
@@ -120,9 +120,11 @@ agent-spec status
 pip install -e ".[langgraph]"            # or openai-agents, crewai, google-adk
 agent-spec build --target langgraph      # writes build/langgraph/ and a build report
 agent-spec run --target langgraph --input '{"message": "hi"}'
+agent-spec evaluate -t langgraph         # run the eval suites
+agent-spec conformance -t langgraph      # check the target against the spec
 ```
 
-How each framework supports each feature, and what cannot be translated, is in [docs/portability.md](docs/portability.md).
+How each framework supports each feature, and what cannot be translated, is in [docs/portability.md](docs/portability.md). Evaluation is described in [docs/evaluation.md](docs/evaluation.md) and target conformance in [docs/conformance.md](docs/conformance.md).
 
 Every rule the validator applies has a stable code, listed in [SPECIFICATION.md](SPECIFICATION.md#9-validation-rules). The full command list is in [docs/cli.md](docs/cli.md), and the Constitution → Release stages in [docs/lifecycle.md](docs/lifecycle.md).
 

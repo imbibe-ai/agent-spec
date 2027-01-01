@@ -70,7 +70,9 @@ def _args_model(tool: PortableTool) -> Any:
     for name, p in props.items():
         t = _JSON_TYPES.get(p.get("type") if isinstance(p, dict) else None, Any)
         desc = p.get("description", "") if isinstance(p, dict) else ""
-        fields[name] = (t, Field(..., description=desc)) if name in required else (Optional[t], Field(None, description=desc))
+        # Every field is optional here so the Agent Spec tool layer, not CrewAI, validates input and reports INVALID_INPUT
+        # the same way on every target; the description still says which fields are required.
+        fields[name] = (Optional[t], Field(None, description=(desc + " (required)").strip() if name in required else desc))
     return create_model(f"{tool.name}_args", __config__=ConfigDict(extra="allow"), **fields)
 
 
@@ -159,6 +161,10 @@ class CrewAIExecutor:
         task = Task(description=message.replace("{", "{{").replace("}", "}}"), expected_output=expected, agent=crew_agent)
         crew = Crew(agents=[crew_agent], tasks=[task], process=Process.sequential, verbose=False)
         out = await asyncio.to_thread(crew.kickoff)
+        tu = getattr(out, "token_usage", None)
+        if tu is not None and self.script is None:
+            run.usage.input_tokens += getattr(tu, "prompt_tokens", 0) or 0
+            run.usage.output_tokens += getattr(tu, "completion_tokens", 0) or 0
         return out.raw
 
 

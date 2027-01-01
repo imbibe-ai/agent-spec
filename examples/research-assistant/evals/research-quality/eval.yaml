@@ -32,7 +32,7 @@ spec:
     latencyMsP95: 60000
     costUsdPerCase: 0.25
   regression:
-    baseline: main
+    baseline: baselines/research-quality.json
     maxDrop: 0.03
   gate: true
   report:

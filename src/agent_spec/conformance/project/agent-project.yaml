@@ -1,0 +1,14 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Project
+metadata:
+  name: conformance
+  version: 1.0.0
+  description: The Agent Spec conformance project. Every scenario in agent_spec.conformance runs against it.
+spec:
+  agentspec: ">=0.1"
+  entrypoint: agent:solo
+  models:
+    default:
+      provider: openai
+      model: conformance-scripted
+  targets: [langgraph, openai-agents, crewai, google-adk]

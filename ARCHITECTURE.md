@@ -36,9 +36,11 @@ flowchart TB
 | `agent_spec.lifecycle` | Reads `specs/` and reports each feature's stage (Constitution → Release) and requirement coverage. |
 | `agent_spec.cli` | The Typer app behind `agent-spec`. Thin: every command calls an SDK function. |
 | `agent_spec.runtime` | The reference runtime every target shares: `Engine` (agent runs, workflow steps, human steps, state, expressions, error policies), the portable tool layer (validation, approvals, call limits, tracing), guardrails, the MCP client, model and secret resolution, and scripted models for tests. |
+| `agent_spec.evaluation` | The built-in eval runner: runs a suite's dataset on a build target, scores with built-in or plugin metrics, applies thresholds, pass^k, budgets and baselines, and writes JSON, JUnit and Markdown reports with OpenTelemetry `gen_ai.evaluation.*` records. |
+| `agent_spec.conformance` | The conformance suite: a bundled project and 27 scenarios every build target must pass. |
 | `agent_spec.adapters` | Build targets: a support table per portable feature, portability checks (AS700–AS703), the build folder writer, and one executor per framework (LangGraph, OpenAI Agents SDK, CrewAI, Google ADK, plus the scripted reference target). |
 
-Phase 7 adds `evaluation` and `conformance`.
+
 
 ## Validation passes
 
@@ -79,4 +81,4 @@ flowchart LR
 
 - `x-<target>` keys in documents (read only by that target's adapter).
 - Adapter plugins: Python entry points in the `agent_spec.adapters` group; see [docs/adapters.md](docs/adapters.md).
-- Eval runner plugins: entry points in the `agent_spec.runners` group (Phase 7).
+- Eval runner plugins: entry points in the `agent_spec.runners` group; a plugin object has `name` and `metrics()` returning `{metric name: async fn(metric, case_run, ctx) -> Score}`. See [docs/evaluation.md](docs/evaluation.md).

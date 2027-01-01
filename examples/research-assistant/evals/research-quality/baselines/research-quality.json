@@ -1,0 +1,481 @@
+{
+  "apiVersion": "agentspec.imbibe.ai/v1alpha1",
+  "suite": "research-quality",
+  "target": "workflow:research-pipeline",
+  "buildTarget": "reference",
+  "gate": true,
+  "passed": true,
+  "reasons": [
+    "baseline 'main' not found; regression check skipped"
+  ],
+  "covers": [
+    "REQ-001",
+    "REQ-002",
+    "REQ-003"
+  ],
+  "budgets": {
+    "measured": {
+      "latencyMsP95": 8.89,
+      "inputTokensPerCase": 0.0,
+      "outputTokensPerCase": 0.0,
+      "costUsdPerCase": 0.0
+    },
+    "limits": {
+      "latencyMsP95": 60000,
+      "costUsdPerCase": 0.25
+    }
+  },
+  "metrics": [
+    {
+      "name": "output-shape",
+      "metric": "builtin/json-schema",
+      "category": "correctness",
+      "passed": true,
+      "mean": 1.0,
+      "passRate": 1.0,
+      "baseline": null,
+      "skipped": null,
+      "reasons": []
+    },
+    {
+      "name": "cites-every-claim",
+      "metric": "builtin/llm-judge",
+      "category": "grounding",
+      "passed": true,
+      "mean": 1.0,
+      "passRate": 1.0,
+      "baseline": null,
+      "skipped": null,
+      "reasons": []
+    },
+    {
+      "name": "faithfulness",
+      "metric": "ragas/faithfulness",
+      "category": "hallucination",
+      "passed": true,
+      "mean": null,
+      "passRate": null,
+      "baseline": null,
+      "skipped": "the ragas runner is not installed",
+      "reasons": []
+    }
+  ],
+  "cases": [
+    {
+      "id": "case-001",
+      "repetition": 1,
+      "latencyMs": 6.83,
+      "error": null,
+      "output": {
+        "summary": "Evaluating RAG Pipelines reports a result. (Lee & Park (2024). Evaluating RAG Pipelines.) Faithfulness Metrics for Grounded Generation reports a result. (Moreau (2025). Faithfulness Metrics for Grounded Generation.) A Survey of Retrieval Benchmarks reports a result. (Singh, Okafor, & Chen (2023). A Survey of Retrieval Benchmarks.)"
+      },
+      "toolCalls": [
+        "mcp:arxiv/search_papers",
+        "tool:citation-formatter",
+        "tool:citation-formatter",
+        "tool:citation-formatter"
+      ],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      },
+      "scores": {
+        "output-shape": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": ""
+        },
+        "cites-every-claim": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": "every claim carries a citation"
+        }
+      }
+    },
+    {
+      "id": "case-001",
+      "repetition": 2,
+      "latencyMs": 6.79,
+      "error": null,
+      "output": {
+        "summary": "Evaluating RAG Pipelines reports a result. (Lee & Park (2024). Evaluating RAG Pipelines.) Faithfulness Metrics for Grounded Generation reports a result. (Moreau (2025). Faithfulness Metrics for Grounded Generation.) A Survey of Retrieval Benchmarks reports a result. (Singh, Okafor, & Chen (2023). A Survey of Retrieval Benchmarks.)"
+      },
+      "toolCalls": [
+        "mcp:arxiv/search_papers",
+        "tool:citation-formatter",
+        "tool:citation-formatter",
+        "tool:citation-formatter"
+      ],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      },
+      "scores": {
+        "output-shape": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": ""
+        },
+        "cites-every-claim": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": "every claim carries a citation"
+        }
+      }
+    },
+    {
+      "id": "case-001",
+      "repetition": 3,
+      "latencyMs": 8.89,
+      "error": null,
+      "output": {
+        "summary": "Evaluating RAG Pipelines reports a result. (Lee & Park (2024). Evaluating RAG Pipelines.) Faithfulness Metrics for Grounded Generation reports a result. (Moreau (2025). Faithfulness Metrics for Grounded Generation.) A Survey of Retrieval Benchmarks reports a result. (Singh, Okafor, & Chen (2023). A Survey of Retrieval Benchmarks.)"
+      },
+      "toolCalls": [
+        "mcp:arxiv/search_papers",
+        "tool:citation-formatter",
+        "tool:citation-formatter",
+        "tool:citation-formatter"
+      ],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      },
+      "scores": {
+        "output-shape": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": ""
+        },
+        "cites-every-claim": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": "every claim carries a citation"
+        }
+      }
+    },
+    {
+      "id": "case-002",
+      "repetition": 1,
+      "latencyMs": 8.82,
+      "error": null,
+      "output": {
+        "summary": "ToolBench Revisited reports a result. (Garcia (2025). ToolBench Revisited.) Measuring Agent Reliability with pass^k reports a result. (Ito & Novak (2024). Measuring Agent Reliability with pass^k.) Function Calling in the Wild reports a result. (Haddad (2024). Function Calling in the Wild.)"
+      },
+      "toolCalls": [
+        "mcp:arxiv/search_papers",
+        "tool:citation-formatter",
+        "tool:citation-formatter",
+        "tool:citation-formatter"
+      ],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      },
+      "scores": {
+        "output-shape": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": ""
+        },
+        "cites-every-claim": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": "every claim carries a citation"
+        }
+      }
+    },
+    {
+      "id": "case-002",
+      "repetition": 2,
+      "latencyMs": 4.96,
+      "error": null,
+      "output": {
+        "summary": "ToolBench Revisited reports a result. (Garcia (2025). ToolBench Revisited.) Measuring Agent Reliability with pass^k reports a result. (Ito & Novak (2024). Measuring Agent Reliability with pass^k.) Function Calling in the Wild reports a result. (Haddad (2024). Function Calling in the Wild.)"
+      },
+      "toolCalls": [
+        "mcp:arxiv/search_papers",
+        "tool:citation-formatter",
+        "tool:citation-formatter",
+        "tool:citation-formatter"
+      ],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      },
+      "scores": {
+        "output-shape": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": ""
+        },
+        "cites-every-claim": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": "every claim carries a citation"
+        }
+      }
+    },
+    {
+      "id": "case-002",
+      "repetition": 3,
+      "latencyMs": 5.31,
+      "error": null,
+      "output": {
+        "summary": "ToolBench Revisited reports a result. (Garcia (2025). ToolBench Revisited.) Measuring Agent Reliability with pass^k reports a result. (Ito & Novak (2024). Measuring Agent Reliability with pass^k.) Function Calling in the Wild reports a result. (Haddad (2024). Function Calling in the Wild.)"
+      },
+      "toolCalls": [
+        "mcp:arxiv/search_papers",
+        "tool:citation-formatter",
+        "tool:citation-formatter",
+        "tool:citation-formatter"
+      ],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      },
+      "scores": {
+        "output-shape": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": ""
+        },
+        "cites-every-claim": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": "every claim carries a citation"
+        }
+      }
+    },
+    {
+      "id": "case-003",
+      "repetition": 1,
+      "latencyMs": 1.61,
+      "error": null,
+      "output": {
+        "summary": "No papers were found on this topic."
+      },
+      "toolCalls": [
+        "mcp:arxiv/search_papers"
+      ],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      },
+      "scores": {
+        "output-shape": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": ""
+        },
+        "cites-every-claim": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": "every claim carries a citation"
+        }
+      }
+    },
+    {
+      "id": "case-003",
+      "repetition": 2,
+      "latencyMs": 1.65,
+      "error": null,
+      "output": {
+        "summary": "No papers were found on this topic."
+      },
+      "toolCalls": [
+        "mcp:arxiv/search_papers"
+      ],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      },
+      "scores": {
+        "output-shape": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": ""
+        },
+        "cites-every-claim": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": "every claim carries a citation"
+        }
+      }
+    },
+    {
+      "id": "case-003",
+      "repetition": 3,
+      "latencyMs": 1.55,
+      "error": null,
+      "output": {
+        "summary": "No papers were found on this topic."
+      },
+      "toolCalls": [
+        "mcp:arxiv/search_papers"
+      ],
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      },
+      "scores": {
+        "output-shape": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": ""
+        },
+        "cites-every-claim": {
+          "score": 1.0,
+          "passed": true,
+          "explanation": "every claim carries a citation"
+        }
+      }
+    }
+  ],
+  "otel": [
+    {
+      "gen_ai.evaluation.name": "output-shape",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-001"
+    },
+    {
+      "gen_ai.evaluation.name": "output-shape",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-001"
+    },
+    {
+      "gen_ai.evaluation.name": "output-shape",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-001"
+    },
+    {
+      "gen_ai.evaluation.name": "output-shape",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-002"
+    },
+    {
+      "gen_ai.evaluation.name": "output-shape",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-002"
+    },
+    {
+      "gen_ai.evaluation.name": "output-shape",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-002"
+    },
+    {
+      "gen_ai.evaluation.name": "output-shape",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-003"
+    },
+    {
+      "gen_ai.evaluation.name": "output-shape",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-003"
+    },
+    {
+      "gen_ai.evaluation.name": "output-shape",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-003"
+    },
+    {
+      "gen_ai.evaluation.name": "cites-every-claim",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-001",
+      "gen_ai.evaluation.explanation": "every claim carries a citation"
+    },
+    {
+      "gen_ai.evaluation.name": "cites-every-claim",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-001",
+      "gen_ai.evaluation.explanation": "every claim carries a citation"
+    },
+    {
+      "gen_ai.evaluation.name": "cites-every-claim",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-001",
+      "gen_ai.evaluation.explanation": "every claim carries a citation"
+    },
+    {
+      "gen_ai.evaluation.name": "cites-every-claim",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-002",
+      "gen_ai.evaluation.explanation": "every claim carries a citation"
+    },
+    {
+      "gen_ai.evaluation.name": "cites-every-claim",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-002",
+      "gen_ai.evaluation.explanation": "every claim carries a citation"
+    },
+    {
+      "gen_ai.evaluation.name": "cites-every-claim",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-002",
+      "gen_ai.evaluation.explanation": "every claim carries a citation"
+    },
+    {
+      "gen_ai.evaluation.name": "cites-every-claim",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-003",
+      "gen_ai.evaluation.explanation": "every claim carries a citation"
+    },
+    {
+      "gen_ai.evaluation.name": "cites-every-claim",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-003",
+      "gen_ai.evaluation.explanation": "every claim carries a citation"
+    },
+    {
+      "gen_ai.evaluation.name": "cites-every-claim",
+      "gen_ai.evaluation.score.value": 1.0,
+      "gen_ai.evaluation.score.label": "pass",
+      "agentspec.eval.suite": "research-quality",
+      "agentspec.eval.case": "case-003",
+      "gen_ai.evaluation.explanation": "every claim carries a citation"
+    }
+  ]
+}
