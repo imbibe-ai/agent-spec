@@ -254,7 +254,7 @@ def explain(code: str = typer.Argument(..., help="A diagnostic code such as AS30
     code = code.upper()
     if code not in CODES:
         _fail(ValueError(f"unknown code {code}; codes are AS001 to AS600, listed in SPECIFICATION.md section 9"))
-    typer.echo(f"{code}: {CODES[code]}\nSee SPECIFICATION.md section 9 (https://github.com/imbibe-ai/agent-spec/blob/master/SPECIFICATION.md#9-validation-rules).")
+    typer.echo(f"{code}: {CODES[code]}\nSee SPECIFICATION.md section 9 (https://github.com/imbibe-ai/uaps/blob/master/SPECIFICATION.md#9-validation-rules).")
 
 
 # ---------------------------------------------------------------- targets
@@ -265,7 +265,7 @@ def targets() -> None:
     from .adapters import all_adapters
 
     for a in all_adapters():
-        state = "installed" if a.available() else f"not installed: pip install 'uaps[{a.extra}]'"
+        state = "installed" if a.available() else f"not installed: uv add 'uaps[{a.extra}]' or pip install 'uaps[{a.extra}]'"
         typer.echo(f"{a.name:<14} {a.title:<20} {state}")
 
 
@@ -310,7 +310,7 @@ def build(
     typer.echo(f"  report: {_rel(result.out_dir / 'BUILD_REPORT.md', root)}")
     typer.echo(f"  run:    python {_rel(result.out_dir / 'app.py', root)} '{{...}}'")
     if not adapter.available():
-        typer.echo(f"  note: {adapter.title} is not installed here: pip install 'uaps[{adapter.extra}]'")
+        typer.echo(f"  note: {adapter.title} is not installed here: uv add 'uaps[{adapter.extra}]' or pip install 'uaps[{adapter.extra}]'")
 
 
 @app.command()
@@ -333,7 +333,7 @@ def run(
         _fail(ValueError(f"the project has {len(report.errors)} validation error(s); run uaps validate"))
     adapter = _adapter(target)
     if not adapter.available():
-        _fail(ValueError(f"{adapter.title} is not installed: pip install 'uaps[{adapter.extra}]'"))
+        _fail(ValueError(f"{adapter.title} is not installed: uv add 'uaps[{adapter.extra}]' or pip install 'uaps[{adapter.extra}]'"))
     handler = approve_all if yes else deny_all if no_input else console_approvals
     try:
         result = adapter.run(bundle, ref, json.loads(input), environment=env or next(iter(bundle.project.spec.environments), None), approvals=handler)
@@ -394,7 +394,7 @@ def evaluate(
         _fail(ValueError("choose a build target with --target, or pass --fixtures to run offline on the reference target"))
     adapter = _adapter(chosen)
     if not adapter.available():
-        _fail(ValueError(f"{adapter.title} is not installed: pip install 'uaps[{adapter.extra}]'"))
+        _fail(ValueError(f"{adapter.title} is not installed: uv add 'uaps[{adapter.extra}]' or pip install 'uaps[{adapter.extra}]'"))
     unknown = [s for s in (suites or []) if s not in bundle.evals]
     if unknown:
         _fail(ValueError(f"no eval suite named {', '.join(unknown)}; suites: {', '.join(sorted(bundle.evals))}"))
@@ -432,7 +432,7 @@ def conformance(
 
     adapter = _adapter(target)
     if not adapter.available():
-        _fail(ValueError(f"{adapter.title} is not installed: pip install 'uaps[{adapter.extra}]'"))
+        _fail(ValueError(f"{adapter.title} is not installed: uv add 'uaps[{adapter.extra}]' or pip install 'uaps[{adapter.extra}]'"))
     rep = run_conformance(adapter)
     if output == "json":
         typer.echo(json.dumps({"target": rep.target, "passed": rep.passed, "failures": rep.failures(),

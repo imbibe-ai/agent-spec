@@ -4,13 +4,23 @@ This guide builds a small project from nothing, runs it on two frameworks and pu
 
 ## 1. Install
 
+With [uv](https://docs.astral.sh/uv/):
+
 ```bash
-git clone https://github.com/imbibe-ai/agent-spec && cd uaps
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev,langgraph]"      # add openai-agents, crewai or google-adk as you need them
+git clone https://github.com/imbibe-ai/uaps && cd uaps
+uv sync --extra langgraph      # add --extra google-adk, --extra crewai or --extra openai-agents as you need them
+source .venv/bin/activate      # or put `uv run` in front of each command below
 ```
 
-The frameworks pin different `openai` versions, so put each one you want to run side by side in its own virtual environment.
+With pip:
+
+```bash
+git clone https://github.com/imbibe-ai/uaps && cd uaps
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev,langgraph]"
+```
+
+CrewAI and the OpenAI Agents SDK pin incompatible versions of `openai`, so keep those two in separate environments. uv refuses to install both at once and says why.
 
 ## 2. Create a project
 

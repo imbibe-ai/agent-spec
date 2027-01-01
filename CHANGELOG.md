@@ -9,6 +9,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - **spec** `apiVersion` is now `uaps.imbibe.ai/v1alpha1` (was `agentspec.imbibe.ai/v1alpha1`), schema `$id`s moved to `https://uaps.imbibe.ai/schemas/v1alpha1/`, the manifest's tooling range is `spec.uaps` (was `spec.agentspec`), the skill metadata hint is `uaps.requires-tools`, and evaluation records use `uaps.eval.*` attributes. Nothing was released under the old names, so there is no compatibility shim. Diagnostic codes keep their `AS` prefix.
 
 ### Added
+- uv support: `uv.lock`, a `dev` dependency group so `uv sync` sets up development, a declared conflict between the `crewai` and `openai-agents` extras, a uv CI job, and uv as the first install option in the README, getting-started guide and CONTRIBUTING (pip still works).
 - Examples (Phase 8): `docs-qa` (retrieval-augmented Q&A with a dependency-free BM25 retriever, citations, groundedness judge, cost budget) and `refund-approvals` (parallel steps, conditions, a manager's decision as a human input step, an external HTTP tool with `approval: always`, error policies), each with a spec, eval suite and offline fixtures; docs/getting-started.md and examples/README.md. Every example passes its evals on all four frameworks.
 - Evaluation (Phase 7): `uaps evaluate` with the built-in metrics (exact-match, contains, regex, json-schema, llm-judge, tool-called), thresholds, pass^k repetitions, latency/token/cost budgets, regression baselines (file or git ref), JSON/JUnit/Markdown reports with OpenTelemetry `gen_ai.evaluation.*` records, runner plugins (`uaps.runners`), and fixtures files for offline runs. docs/evaluation.md.
 - Conformance suite (Phase 7): 27 scenarios in `uaps.conformance` and `uaps conformance --target`. LangGraph, OpenAI Agents SDK, CrewAI and Google ADK pass 27/27 with a scripted model. docs/conformance.md.
@@ -29,7 +30,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Limits stop a run even when a framework catches the tool error (CrewAI, OpenAI Agents SDK, ADK wrap or swallow tool exceptions).
 - The research-assistant suite compares with a committed baseline file instead of a `main` git ref, and ships offline fixtures.
 - `scripts/validate_examples.py` now uses the SDK and runs every validation pass.
-- The project now lives at `imbibe-ai/agent-spec`.
+- The project now lives at `imbibe-ai/uaps` (renamed from `imbibe-ai/agent-spec`; GitHub redirects the old address).
 
 ## [0.0.1] - Phase 1
 

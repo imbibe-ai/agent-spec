@@ -1,6 +1,6 @@
 # CLI reference
 
-`uaps` is installed with the package (`pip install -e .` from a checkout). Every command that works on a project finds it by looking for `agent-project.yaml` in the current folder and its parents, or takes `--project PATH`.
+`uaps` is installed with the package: `uv tool install git+https://github.com/imbibe-ai/uaps`, `uv sync` in a checkout, or `pip install -e .`. Every command that works on a project finds it by looking for `agent-project.yaml` in the current folder and its parents, or takes `--project PATH`.
 
 | Command | What it does |
 |---|---|
@@ -22,7 +22,14 @@
 ## In CI
 
 ```yaml
-- run: pip install uaps   # once published; for now: pip install git+https://github.com/imbibe-ai/agent-spec
+- uses: astral-sh/setup-uv@v6
+- run: uvx --from git+https://github.com/imbibe-ai/uaps uaps validate --strict   # `uvx uaps` once published
+```
+
+Or with pip:
+
+```yaml
+- run: pip install git+https://github.com/imbibe-ai/uaps   # `pip install uaps` once published
 - run: uaps validate --strict
 ```
 
