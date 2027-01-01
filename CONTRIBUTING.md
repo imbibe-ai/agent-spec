@@ -12,12 +12,16 @@ Thank you for helping. UAPS is an open-source initiative by Imbibe AI and welcom
 ## Development setup
 
 ```bash
-git clone https://github.com/imbibe-ai/agent-spec
+git clone https://github.com/imbibe-ai/uaps
 cd uaps
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-pytest
+uv sync                          # creates .venv with the package and pytest, from uv.lock
+uv run pytest
+uv sync --extra langgraph        # to run a framework's tests too
 ```
+
+With pip instead: `python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]" && pytest`.
+
+`uv.lock` pins every dependency. If you change `pyproject.toml`, run `uv lock` and commit the updated lockfile.
 
 Python 3.11 or later is required.
 

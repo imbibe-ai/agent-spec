@@ -113,7 +113,7 @@ spec:
 AGENTS_MD = """\
 # AGENTS.md
 
-This is an [UAPS](https://github.com/imbibe-ai/agent-spec) project. Read `agent-project.yaml` first.
+This is an [UAPS](https://github.com/imbibe-ai/uaps) project. Read `agent-project.yaml` first.
 
 ## Layout
 
@@ -141,7 +141,7 @@ README_TEMPLATE = """\
 
 {description}
 
-Built with [UAPS](https://github.com/imbibe-ai/agent-spec).
+Built with [UAPS](https://github.com/imbibe-ai/uaps).
 
 ```bash
 uaps validate          # check the project

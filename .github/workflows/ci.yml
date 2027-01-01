@@ -54,3 +54,18 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev,mcp]"
       - run: pytest tests/test_mcp.py -rs
+
+  uv:
+    name: uv ${{ matrix.extra }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        extra: [langgraph, openai-agents, crewai, google-adk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv lock --check
+      - run: uv sync --locked --extra ${{ matrix.extra }}
+      - run: uv run --locked pytest -rs
+      - run: uv run --locked uaps conformance --target ${{ matrix.extra }}

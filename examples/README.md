@@ -14,7 +14,7 @@ Try any of them offline:
 cd examples/docs-qa
 uaps validate
 uaps evaluate --fixtures evals/qa-accuracy/fixtures.py
-uaps evaluate --fixtures evals/qa-accuracy/fixtures.py --target langgraph   # after pip install -e ".[langgraph]"
+uaps evaluate --fixtures evals/qa-accuracy/fixtures.py --target langgraph   # after uv sync --extra langgraph (or pip install -e ".[langgraph]")
 ```
 
 With real models, set the environment variables the manifest names (for example `DEFAULT_MODEL` and `OPENAI_API_KEY`) and run `uaps run --target <t>` or `uaps evaluate --target <t>` without `--fixtures`.

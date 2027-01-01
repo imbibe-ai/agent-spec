@@ -103,12 +103,27 @@ spec:
 
 Three complete examples are in [`examples/`](examples/): a research assistant, a RAG Q&A app and a human-approval refund workflow. New here? Start with [docs/getting-started.md](docs/getting-started.md).
 
+## Install
+
+UAPS isn't on PyPI yet, so install it from GitHub. [uv](https://docs.astral.sh/uv/) is the quickest way:
+
+```bash
+uv tool install git+https://github.com/imbibe-ai/uaps        # the uaps CLI, on your PATH
+uvx --from git+https://github.com/imbibe-ai/uaps uaps --help  # or run it once without installing
+uv add "uaps[langgraph] @ git+https://github.com/imbibe-ai/uaps"   # or add it to your own uv project
+```
+
+With pip:
+
+```bash
+pip install "uaps[langgraph] @ git+https://github.com/imbibe-ai/uaps"
+```
+
+Pick the extras you need: `langgraph`, `openai-agents`, `crewai`, `google-adk` and `mcp`. CrewAI and the OpenAI Agents SDK need different versions of `openai`, so install them in separate environments. Once UAPS is published, `uv add uaps` and `pip install uaps` will work too.
+
 ## Quick start
 
 ```bash
-git clone https://github.com/imbibe-ai/agent-spec && cd uaps
-pip install -e ".[dev]"
-
 uaps init my-app && cd my-app
 uaps add-agent researcher --role "Find recent papers on a topic."
 uaps add-tool web-search --side-effects read --agent researcher
@@ -117,7 +132,7 @@ uaps add-workflow research --agents researcher,assistant --approval
 uaps validate
 uaps status
 
-pip install -e ".[langgraph]"            # or openai-agents, crewai, google-adk
+uv add "uaps[langgraph] @ git+https://github.com/imbibe-ai/uaps"   # or openai-agents, crewai, google-adk
 uaps build --target langgraph      # writes build/langgraph/ and a build report
 uaps run --target langgraph --input '{"message": "hi"}'
 uaps evaluate -t langgraph         # run the eval suites

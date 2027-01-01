@@ -65,4 +65,4 @@ The smallest release that is useful on its own and proves the idea:
 
 Until D2 and D3 are decided, the implementation follows the proposed options: agents and workflows use our own small core, and lifecycle templates stay compatible with Spec Kit's layout.
 
-- **Home repo**: settled. The project lives at [`imbibe-ai/agent-spec`](https://github.com/imbibe-ai/agent-spec); it moved there from a personal repository with its history, issues and pull requests.
+- **Home repo**: settled. The project lives at [`imbibe-ai/uaps`](https://github.com/imbibe-ai/uaps); it moved there from a personal repository and was renamed from `agent-spec` to `uaps` with its history, issues and pull requests.

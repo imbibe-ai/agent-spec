@@ -7,7 +7,7 @@ A build target (adapter) turns an UAPS project into something that runs on one f
 my-framework = "my_package.adapter:MyFrameworkAdapter"
 ```
 
-After `pip install`, `uaps targets` lists it and `uaps build --target my-framework` uses it.
+After installing it (`uv add` or `pip install`), `uaps targets` lists it and `uaps build --target my-framework` uses it.
 
 ## What an adapter provides
 

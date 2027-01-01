@@ -26,7 +26,7 @@ class McpPool:
             from mcp import ClientSession, StdioServerParameters
             from mcp.client.stdio import stdio_client
         except ImportError as e:  # pragma: no cover
-            raise RunError("MCP tools need the mcp package: pip install 'uaps[mcp]'") from e
+            raise RunError("MCP tools need the mcp package: uv add 'uaps[mcp]' or pip install 'uaps[mcp]'") from e
         for name in self.servers:
             srv = self.bundle.project.spec.mcp_server(name)
             if srv is None:
