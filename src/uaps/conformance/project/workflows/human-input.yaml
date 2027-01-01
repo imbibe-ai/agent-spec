@@ -1,0 +1,10 @@
+apiVersion: uaps.imbibe.ai/v1alpha1
+kind: Workflow
+metadata:
+  name: human-input
+spec:
+  steps:
+    - { id: ask, type: human, human: { kind: input, prompt: "Which colour?", inputSchema: { type: string } } }
+    - { id: use, type: tool, tool: tool:echo, needs: [ask], with: { text: "colour ${{ steps.ask.output }}" } }
+  output:
+    from: { text: "${{ steps.use.output.text }}" }

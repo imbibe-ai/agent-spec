@@ -1,6 +1,6 @@
 # Refund approvals (human-in-the-loop workflow)
 
-An Agent Spec example in which agents decide and people approve. A request goes through `workflows/refund-desk.yaml`:
+An UAPS example in which agents decide and people approve. A request goes through `workflows/refund-desk.yaml`:
 
 ```mermaid
 flowchart LR
@@ -20,10 +20,10 @@ What it shows:
 - **An HTTP tool** with a secret reference, replaced by a fake in the fixtures.
 
 ```bash
-agent-spec validate
-agent-spec evaluate --fixtures evals/refund-decisions/fixtures.py              # offline
-agent-spec evaluate --fixtures evals/refund-decisions/fixtures.py -t langgraph # LangGraph: interrupt() for the manager
-agent-spec build --target langgraph && cat build/langgraph/BUILD_REPORT.md     # effective approvals per tool
+uaps validate
+uaps evaluate --fixtures evals/refund-decisions/fixtures.py              # offline
+uaps evaluate --fixtures evals/refund-decisions/fixtures.py -t langgraph # LangGraph: interrupt() for the manager
+uaps build --target langgraph && cat build/langgraph/BUILD_REPORT.md     # effective approvals per tool
 ```
 
-On LangGraph the workflow compiles to a `StateGraph`, and the manager step becomes an `interrupt()`. `agent-spec run` asks in the terminal, and `app.run(..., approvals=handler)` lets your own UI answer. On the other targets the same step calls your approval handler.
+On LangGraph the workflow compiles to a `StateGraph`, and the manager step becomes an `interrupt()`. `uaps run` asks in the terminal, and `app.run(..., approvals=handler)` lets your own UI answer. On the other targets the same step calls your approval handler.

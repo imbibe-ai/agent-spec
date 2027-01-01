@@ -1,13 +1,13 @@
 # Architecture
 
-This document describes the reference implementation in `src/agent_spec`. The design rationale and the research behind it are in [docs/proposal/03-architecture.md](docs/proposal/03-architecture.md); the normative rules are in [SPECIFICATION.md](SPECIFICATION.md).
+This document describes the reference implementation in `src/uaps`. The design rationale and the research behind it are in [docs/proposal/03-architecture.md](docs/proposal/03-architecture.md); the normative rules are in [SPECIFICATION.md](SPECIFICATION.md).
 
 ## Layers
 
 ```mermaid
 flowchart TB
   CLI["cli (Typer)<br/>init · add-* · validate · evaluate · build"] --> SDK
-  subgraph SDK["agent_spec (SDK)"]
+  subgraph SDK["uaps (SDK)"]
     L[loader<br/>discovery + schema pass] --> M[models<br/>Pydantic v2]
     V[validator<br/>structure · cross-refs · hygiene] --> L
     X[expressions<br/>${{ }} parser + evaluator]
@@ -23,22 +23,22 @@ flowchart TB
 
 | Module | Responsibility |
 |---|---|
-| `agent_spec.schema` | Finds the bundled schemas, builds `jsonschema` validators with cross-file `$ref` resolution, exports `.schema.json` files. |
-| `agent_spec.loader` | Finds the project root, discovers documents by `apiVersion` and `kind`, runs validation pass 1 (JSON Schema), builds typed models, loads skills and prompts. Returns a `ProjectBundle`. |
-| `agent_spec.models` | Pydantic v2 models, one module per kind. snake_case in Python, camelCase in YAML, `x-` extensions kept in `extensions` and written back unchanged. |
-| `agent_spec.refs` | Parses typed references (`agent:`, `tool:`, `mcp:`, `prompt:…@version`, …). |
-| `agent_spec.validator` | Passes 2–4: naming, embedded schemas, reference resolution, approval direction, workflow DAG and expression scoping, eval checks, inline-secret detection. |
-| `agent_spec.expressions` | The `${{ }}` language: tokenizer, recursive-descent parser, evaluator, renderer. No `eval`, no attribute access to private names. |
-| `agent_spec.graph` | Cycle detection, topological waves, ancestors and descendants of workflow steps. |
-| `agent_spec.policy` | Effective approval rule for every agent–tool binding. |
-| `agent_spec.diagnostics` | `Diagnostic` with stable codes (`AS###`), severity, file and location. |
-| `agent_spec.scaffold` | `init` and `add-*`: writes documents from templates so a new project validates with no warnings; binds tools and skills to agents with ruamel.yaml so comments survive. |
-| `agent_spec.lifecycle` | Reads `specs/` and reports each feature's stage (Constitution → Release) and requirement coverage. |
-| `agent_spec.cli` | The Typer app behind `agent-spec`. Thin: every command calls an SDK function. |
-| `agent_spec.runtime` | The reference runtime every target shares: `Engine` (agent runs, workflow steps, human steps, state, expressions, error policies), the portable tool layer (validation, approvals, call limits, tracing), guardrails, the MCP client, model and secret resolution, and scripted models for tests. |
-| `agent_spec.evaluation` | The built-in eval runner: runs a suite's dataset on a build target, scores with built-in or plugin metrics, applies thresholds, pass^k, budgets and baselines, and writes JSON, JUnit and Markdown reports with OpenTelemetry `gen_ai.evaluation.*` records. |
-| `agent_spec.conformance` | The conformance suite: a bundled project and 27 scenarios every build target must pass. |
-| `agent_spec.adapters` | Build targets: a support table per portable feature, portability checks (AS700–AS703), the build folder writer, and one executor per framework (LangGraph, OpenAI Agents SDK, CrewAI, Google ADK, plus the scripted reference target). |
+| `uaps.schema` | Finds the bundled schemas, builds `jsonschema` validators with cross-file `$ref` resolution, exports `.schema.json` files. |
+| `uaps.loader` | Finds the project root, discovers documents by `apiVersion` and `kind`, runs validation pass 1 (JSON Schema), builds typed models, loads skills and prompts. Returns a `ProjectBundle`. |
+| `uaps.models` | Pydantic v2 models, one module per kind. snake_case in Python, camelCase in YAML, `x-` extensions kept in `extensions` and written back unchanged. |
+| `uaps.refs` | Parses typed references (`agent:`, `tool:`, `mcp:`, `prompt:…@version`, …). |
+| `uaps.validator` | Passes 2–4: naming, embedded schemas, reference resolution, approval direction, workflow DAG and expression scoping, eval checks, inline-secret detection. |
+| `uaps.expressions` | The `${{ }}` language: tokenizer, recursive-descent parser, evaluator, renderer. No `eval`, no attribute access to private names. |
+| `uaps.graph` | Cycle detection, topological waves, ancestors and descendants of workflow steps. |
+| `uaps.policy` | Effective approval rule for every agent–tool binding. |
+| `uaps.diagnostics` | `Diagnostic` with stable codes (`AS###`), severity, file and location. |
+| `uaps.scaffold` | `init` and `add-*`: writes documents from templates so a new project validates with no warnings; binds tools and skills to agents with ruamel.yaml so comments survive. |
+| `uaps.lifecycle` | Reads `specs/` and reports each feature's stage (Constitution → Release) and requirement coverage. |
+| `uaps.cli` | The Typer app behind `uaps`. Thin: every command calls an SDK function. |
+| `uaps.runtime` | The reference runtime every target shares: `Engine` (agent runs, workflow steps, human steps, state, expressions, error policies), the portable tool layer (validation, approvals, call limits, tracing), guardrails, the MCP client, model and secret resolution, and scripted models for tests. |
+| `uaps.evaluation` | The built-in eval runner: runs a suite's dataset on a build target, scores with built-in or plugin metrics, applies thresholds, pass^k, budgets and baselines, and writes JSON, JUnit and Markdown reports with OpenTelemetry `gen_ai.evaluation.*` records. |
+| `uaps.conformance` | The conformance suite: a bundled project and 27 scenarios every build target must pass. |
+| `uaps.adapters` | Build targets: a support table per portable feature, portability checks (AS700–AS703), the build folder writer, and one executor per framework (LangGraph, OpenAI Agents SDK, CrewAI, Google ADK, plus the scripted reference target). |
 
 
 
@@ -51,8 +51,8 @@ flowchart TB
 
 ## Design decisions
 
-- **JSON Schema is normative; Pydantic is a typed view.** Other languages can implement Agent Spec from the schemas alone. The models are tested against the schemas by round-tripping every example document unchanged.
-- **Discovery by `apiVersion` + `kind`, not by file name.** Datasets and other tools' YAML can live next to Agent Spec files without being misread.
+- **JSON Schema is normative; Pydantic is a typed view.** Other languages can implement UAPS from the schemas alone. The models are tested against the schemas by round-tripping every example document unchanged.
+- **Discovery by `apiVersion` + `kind`, not by file name.** Datasets and other tools' YAML can live next to UAPS files without being misread.
 - **An expression language of our own, kept tiny.** CEL was the leading candidate in Phase 1. A GitHub Actions-like subset was chosen instead because it needs no dependency, reads familiarly, and can be translated into any target's condition mechanism. It can be swapped for CEL in a later apiVersion because the surface is a subset of what CEL expresses.
 - **MCP tool side effects are declared in the manifest** (`toolPolicies`). MCP reports tool annotations only at run time, and annotations are hints, so a static validator needs a declaration; undeclared tools are treated as `external`.
 - **Stable diagnostic codes** so CI, editors and docs can refer to rules.
@@ -73,12 +73,12 @@ flowchart LR
 - The **portable tool layer** is the one place tools run. Each framework wraps `PortableTool` in its own tool type, so effective approvals (SPECIFICATION.md §5.2) and call limits are enforced the same way on every target.
 - **LangGraph** subclasses the engine so workflows compile to a native `StateGraph` (parallel branches, joins, `interrupt()` for human steps, nested graphs), with each node calling `Engine.execute_step`.
 - **Handoffs** are native on the OpenAI Agents SDK and Google ADK and emulated as `transfer_to_<agent>` tools on LangGraph and CrewAI.
-- **Scripted models** (`agent_spec.runtime.testing.Script`) replace the LLM on every target, so the same scenario can be run on all of them without network access.
+- **Scripted models** (`uaps.runtime.testing.Script`) replace the LLM on every target, so the same scenario can be run on all of them without network access.
 
-`agent-spec build` writes `build/<target>/` with a copy of the project, `app.py`, `requirements.txt`, a `Dockerfile` and a build report (JSON and Markdown) listing every emulated feature, every effective tool approval and every permission the target cannot enforce. See [docs/portability.md](docs/portability.md) and [docs/adapters.md](docs/adapters.md).
+`uaps build` writes `build/<target>/` with a copy of the project, `app.py`, `requirements.txt`, a `Dockerfile` and a build report (JSON and Markdown) listing every emulated feature, every effective tool approval and every permission the target cannot enforce. See [docs/portability.md](docs/portability.md) and [docs/adapters.md](docs/adapters.md).
 
 ## Extension points
 
 - `x-<target>` keys in documents (read only by that target's adapter).
-- Adapter plugins: Python entry points in the `agent_spec.adapters` group; see [docs/adapters.md](docs/adapters.md).
-- Eval runner plugins: entry points in the `agent_spec.runners` group; a plugin object has `name` and `metrics()` returning `{metric name: async fn(metric, case_run, ctx) -> Score}`. See [docs/evaluation.md](docs/evaluation.md).
+- Adapter plugins: Python entry points in the `uaps.adapters` group; see [docs/adapters.md](docs/adapters.md).
+- Eval runner plugins: entry points in the `uaps.runners` group; a plugin object has `name` and `metrics()` returning `{metric name: async fn(metric, case_run, ctx) -> Score}`. See [docs/evaluation.md](docs/evaluation.md).

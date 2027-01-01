@@ -1,12 +1,12 @@
-import agent_spec
-from agent_spec.models import Agent, ToolBinding
-from agent_spec.policy import resolve_tool, stricter
+import uaps
+from uaps.models import Agent, ToolBinding
+from uaps.policy import resolve_tool, stricter
 
 from conftest import RESEARCH
 
 
 def test_documents_round_trip_unchanged():
-    bundle = agent_spec.load_project(RESEARCH)
+    bundle = uaps.load_project(RESEARCH)
     docs = list(bundle.documents())
     assert len(docs) == 6
     for d in docs:
@@ -14,7 +14,7 @@ def test_documents_round_trip_unchanged():
 
 
 def test_typed_access():
-    b = agent_spec.load_project(RESEARCH)
+    b = uaps.load_project(RESEARCH)
     r = b.agents["researcher"].doc
     assert r.spec.permissions.limits.max_tool_calls == 30
     assert [t.ref for t in r.spec.tool_bindings()][-1] == "tool:citation-formatter"
@@ -27,7 +27,7 @@ def test_typed_access():
 
 def test_extensions_are_kept():
     raw = {
-        "apiVersion": agent_spec.API_VERSION, "kind": "Agent", "metadata": {"name": "a"},
+        "apiVersion": uaps.API_VERSION, "kind": "Agent", "metadata": {"name": "a"},
         "spec": {"role": "r", "instructions": {"text": "t"}, "model": "model:default", "x-langgraph": {"recursionLimit": 5}},
     }
     a = Agent.model_validate(raw)
@@ -36,7 +36,7 @@ def test_extensions_are_kept():
 
 
 def test_effective_approval():
-    b = agent_spec.load_project(RESEARCH)
+    b = uaps.load_project(RESEARCH)
     agent = b.agents["researcher"].doc
     assert resolve_tool(b, agent, ToolBinding(ref="tool:citation-formatter")).approval == "never"
     assert resolve_tool(b, agent, ToolBinding(ref="mcp:arxiv/search_papers", approval="first-use")).approval == "first-use"

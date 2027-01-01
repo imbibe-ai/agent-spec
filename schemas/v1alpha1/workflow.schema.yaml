@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: https://agentspec.imbibe.ai/schemas/v1alpha1/workflow.schema.yaml
-title: Agent Spec Workflow (workflows/<name>.yaml)
+$id: https://uaps.imbibe.ai/schemas/v1alpha1/workflow.schema.yaml
+title: UAPS Workflow (workflows/<name>.yaml)
 description: >
   A multi-step process over agents, tools, sub-workflows, remote A2A agents and
   people. Steps form a directed acyclic graph through `needs`: steps whose needs

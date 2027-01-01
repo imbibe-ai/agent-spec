@@ -1,0 +1,21 @@
+apiVersion: uaps.imbibe.ai/v1alpha1
+kind: Workflow
+metadata:
+  name: seq
+spec:
+  input: { type: object, properties: { message: { type: string } } }
+  state:
+    first: { type: string }
+  steps:
+    - id: one
+      type: agent
+      agent: agent:solo
+      with: { message: "${{ workflow.input.message }}" }
+      writes: { first: "${{ steps.one.output.answer }}" }
+    - id: two
+      type: agent
+      agent: agent:helper
+      needs: [one]
+      with: {}
+  output:
+    from: { first: "${{ state.first }}", second: "${{ steps.two.output.answer }}" }

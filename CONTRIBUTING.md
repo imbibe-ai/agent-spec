@@ -1,11 +1,11 @@
-# Contributing to Agent Spec
+# Contributing to UAPS
 
-Thank you for helping. Agent Spec is an open-source initiative by Imbibe AI and welcomes issues, discussions and pull requests from everyone.
+Thank you for helping. UAPS is an open-source initiative by Imbibe AI and welcomes issues, discussions and pull requests from everyone.
 
 ## Ways to contribute
 
 - **Feedback on the specification.** Open an issue with the `spec` label. Say which section of [SPECIFICATION.md](SPECIFICATION.md) or which schema you mean, and show a small YAML example.
-- **Bug reports.** Include the `agent-spec --version` output, the command you ran, and the smallest project that shows the problem.
+- **Bug reports.** Include the `uaps --version` output, the command you ran, and the smallest project that shows the problem.
 - **Adapters and runners.** New build targets and eval runners are plugins; see [ARCHITECTURE.md](ARCHITECTURE.md#extension-points). Please open an issue first so we can agree on the portable features it covers.
 - **Examples and docs.** Always welcome.
 
@@ -13,7 +13,7 @@ Thank you for helping. Agent Spec is an open-source initiative by Imbibe AI and 
 
 ```bash
 git clone https://github.com/imbibe-ai/agent-spec
-cd agent-spec
+cd uaps
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 pytest
@@ -24,7 +24,7 @@ Python 3.11 or later is required.
 ## Pull requests
 
 1. One topic per pull request. Keep unrelated formatting changes out.
-2. Add or update tests. Every validation rule has a test in `tests/test_validator.py`; a new rule needs a new code in `agent_spec/diagnostics.py`, a row in SPECIFICATION.md section 9 and a test case.
+2. Add or update tests. Every validation rule has a test in `tests/test_validator.py`; a new rule needs a new code in `uaps/diagnostics.py`, a row in SPECIFICATION.md section 9 and a test case.
 3. A change to a schema needs a matching change to the Pydantic model and an entry in [CHANGELOG.md](CHANGELOG.md) under *Unreleased*.
 4. Keep the example projects valid: `pytest` checks them.
 5. Describe the change as *before* and *after*, the way a user would see it.

@@ -1,12 +1,12 @@
 # Conformance
 
-A build target conforms when it passes the conformance suite in `agent_spec.conformance` (SPECIFICATION.md §11).
+A build target conforms when it passes the conformance suite in `uaps.conformance` (SPECIFICATION.md §11).
 
 ```bash
-agent-spec conformance --target langgraph
+uaps conformance --target langgraph
 ```
 
-The suite runs 27 scenarios against a bundled project (`src/agent_spec/conformance/project/`) with a scripted model, and checks output, tool calls, approvals asked, step statuses, handoffs and errors against expected values:
+The suite runs 27 scenarios against a bundled project (`src/uaps/conformance/project/`) with a scripted model, and checks output, tool calls, approvals asked, step statuses, handoffs and errors against expected values:
 
 | Area | Scenarios |
 |---|---|

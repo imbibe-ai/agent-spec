@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Imbibe AI, A Data Glacier Company. Agent Spec: Universal Specification for Agentic AI Development. Define Once. Build Consistently. Execute Anywhere.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Imbibe AI, A Data Glacier Company. Universal Agent Project Spec (UAPS): Universal Specification for Agentic AI Development. Define Once. Build Consistently. Execute Anywhere.">
   <!-- The IA mark is cropped, unchanged, from the official logo (imbibe-ai-logo.png); source crop: imbibe-ai-mark.png.
        It is embedded as data because GitHub does not load external images inside an SVG shown with img.
        Background #250100 matches the logo's own background. -->
@@ -25,8 +25,8 @@
   <text x="206" y="104" class="brand" font-size="16" font-weight="400" opacity="0.7">A Data Glacier Company</text>
 
   <!-- Title -->
-  <text x="64" y="218" class="brand" font-size="72" font-weight="700">Agent Spec</text>
-  <text x="64" y="262" class="brand" font-size="26" font-weight="400" opacity="0.72">Universal Specification for Agentic AI Development</text>
+  <text x="64" y="212" class="brand" font-size="64" font-weight="700">Universal Agent Project Spec</text>
+  <text x="64" y="262" class="brand" font-size="26" font-weight="400" opacity="0.72"><tspan font-weight="700" opacity="1" fill="#D47A2A">UAPS</tspan> · Universal Specification for Agentic AI Development</text>
   <rect x="64" y="284" width="96" height="6" rx="3" fill="#D47A2A"/>
   <text x="64" y="336" class="brand" font-size="22" font-weight="500">Define Once. Build Consistently. <tspan fill="#D47A2A">Execute Anywhere.</tspan></text>
 </svg>

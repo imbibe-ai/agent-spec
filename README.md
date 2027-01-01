@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="Imbibe AI, A Data Glacier Company. Agent Spec: Universal Specification for Agentic AI Development. Define Once. Build Consistently. Execute Anywhere." width="100%">
+  <img src="docs/assets/banner.png" alt="Imbibe AI, A Data Glacier Company. Universal Agent Project Spec (UAPS): Universal Specification for Agentic AI Development. Define Once. Build Consistently. Execute Anywhere." width="100%">
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 
 ---
 
-**Agent Spec** is an open, framework-neutral specification and toolkit for building LLM and agentic AI applications the same way every time: one project manifest, typed agent, tool, workflow and evaluation files, and builds to the runtime you already use.
+**Universal Agent Project Spec (UAPS)** is an open, framework-neutral specification and toolkit for building LLM and agentic AI applications the same way every time: one project manifest, typed agent, tool, workflow and evaluation files, and builds to the runtime you already use.
 
 It is **not** another agent runtime. It composes the open standards that already exist and adds only what none of them cover.
 
@@ -23,9 +23,9 @@ It is **not** another agent runtime. It composes the open standards that already
 
 Agent projects today are spread across a coding-agent file (AGENTS.md), skills (Agent Skills), tool servers (MCP), framework code (LangGraph, OpenAI Agents SDK, CrewAI, Google ADK) and whichever eval tool the team picked. Each piece validates itself. Nothing says *this app is these agents, skills, tools, prompts, models, evals and policies*, and checks that they fit together.
 
-Agent Spec fills that gap:
+UAPS fills that gap:
 
-| Agent Spec adds | Agent Spec reuses, unchanged |
+| UAPS adds | UAPS reuses, unchanged |
 |---|---|
 | A project manifest (`agent-project.yaml`) | [AGENTS.md](https://agents.md/) for coding-agent context |
 | Cross-reference validation across all files | [Agent Skills](https://agentskills.io/specification) for skills |
@@ -34,7 +34,7 @@ Agent Spec fills that gap:
 | A portable core with declared per-framework loss | [OpenTelemetry GenAI](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/) for traces and eval results |
 | Evaluate and Release stages for the lifecycle | [GitHub Spec Kit](https://github.com/github/spec-kit) for constitution → specify → plan → tasks → implement |
 
-> **A note on the name.** Oracle publishes the [Open Agent Specification](https://github.com/oracle/agent-spec), also called "Agent Spec", which defines portable agents and flows. This project is a different, project-level layer; we plan to **export to** Oracle's format rather than compete with it. Naming is an open decision (D1) in the [competitive analysis](docs/research/01-competitive-analysis.md#decisions-this-raises).
+> **A note on the name.** This project was called "Agent Spec" during its first phases. It is now **Universal Agent Project Spec (UAPS)**, because Oracle already publishes the [Open Agent Specification](https://github.com/oracle/agent-spec), also called "Agent Spec", which defines portable agents and flows. UAPS is a different, project-level layer; we plan to **export to** Oracle's format rather than compete with it.
 
 ## How it fits together
 
@@ -48,10 +48,10 @@ flowchart LR
     W[workflows/*.yaml]
     E[evals/*/eval.yaml]
   end
-  M --> V{{agent-spec validate}}
+  M --> V{{uaps validate}}
   A & S & T & W & E --> V
-  V --> EV{{agent-spec evaluate}}
-  V --> B{{agent-spec build --target}}
+  V --> EV{{uaps evaluate}}
+  V --> B{{uaps build --target}}
   B --> LG[LangGraph]
   B --> OA[OpenAI Agents SDK]
   B --> CR[CrewAI]
@@ -82,7 +82,7 @@ Why each folder is there, and what changed from the first proposal: [docs/propos
 ## A taste of the format
 
 ```yaml
-apiVersion: agentspec.imbibe.ai/v1alpha1
+apiVersion: uaps.imbibe.ai/v1alpha1
 kind: Agent
 metadata:
   name: researcher
@@ -106,22 +106,22 @@ Three complete examples are in [`examples/`](examples/): a research assistant, a
 ## Quick start
 
 ```bash
-git clone https://github.com/imbibe-ai/agent-spec && cd agent-spec
+git clone https://github.com/imbibe-ai/agent-spec && cd uaps
 pip install -e ".[dev]"
 
-agent-spec init my-app && cd my-app
-agent-spec add-agent researcher --role "Find recent papers on a topic."
-agent-spec add-tool web-search --side-effects read --agent researcher
-agent-spec add-skill literature-review --agent researcher
-agent-spec add-workflow research --agents researcher,assistant --approval
-agent-spec validate
-agent-spec status
+uaps init my-app && cd my-app
+uaps add-agent researcher --role "Find recent papers on a topic."
+uaps add-tool web-search --side-effects read --agent researcher
+uaps add-skill literature-review --agent researcher
+uaps add-workflow research --agents researcher,assistant --approval
+uaps validate
+uaps status
 
 pip install -e ".[langgraph]"            # or openai-agents, crewai, google-adk
-agent-spec build --target langgraph      # writes build/langgraph/ and a build report
-agent-spec run --target langgraph --input '{"message": "hi"}'
-agent-spec evaluate -t langgraph         # run the eval suites
-agent-spec conformance -t langgraph      # check the target against the spec
+uaps build --target langgraph      # writes build/langgraph/ and a build report
+uaps run --target langgraph --input '{"message": "hi"}'
+uaps evaluate -t langgraph         # run the eval suites
+uaps conformance -t langgraph      # check the target against the spec
 ```
 
 How each framework supports each feature, and what cannot be translated, is in [docs/portability.md](docs/portability.md). Evaluation is described in [docs/evaluation.md](docs/evaluation.md) and target conformance in [docs/conformance.md](docs/conformance.md).
@@ -131,12 +131,12 @@ Every rule the validator applies has a stable code, listed in [SPECIFICATION.md]
 From Python:
 
 ```python
-import agent_spec
+import uaps
 
-report = agent_spec.validate("examples/research-assistant")
+report = uaps.validate("examples/research-assistant")
 print(report.ok, [d.code for d in report.diagnostics])   # True ['AS404']
 
-bundle = agent_spec.load_project("examples/research-assistant")
+bundle = uaps.load_project("examples/research-assistant")
 print(bundle.agents["researcher"].doc.spec.role)
 ```
 
@@ -144,7 +144,7 @@ print(bundle.agents["researcher"].doc.spec.role)
 
 | Document | What it covers |
 |---|---|
-| [VISION.md](VISION.md) | Why Agent Spec exists and what it will not become |
+| [VISION.md](VISION.md) | Why UAPS exists and what it will not become |
 | [SPECIFICATION.md](SPECIFICATION.md) | The normative v1alpha1 specification |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the reference implementation is built |
 | [ROADMAP.md](ROADMAP.md) | MVP scope and phases |
@@ -155,7 +155,7 @@ print(bundle.agents["researcher"].doc.spec.role)
 ## Phase 1 research
 
 1. [Competitive analysis](docs/research/01-competitive-analysis.md): what each existing standard and framework covers, with sources
-2. [Gap analysis](docs/research/02-gap-analysis.md): what is missing, and what Agent Spec should not do
+2. [Gap analysis](docs/research/02-gap-analysis.md): what is missing, and what UAPS should not do
 3. [Architecture and specification boundaries](docs/proposal/03-architecture.md)
 4. [Universal project structure](docs/proposal/04-project-structure.md)
 5. [Initial schemas](docs/proposal/05-schemas.md): Project, Agent, Skill, Tool, Workflow, EvalSuite

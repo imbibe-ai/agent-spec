@@ -1,13 +1,13 @@
 """Offline fixtures: a scripted triage model, a fake payments provider and scripted approvals.
 
-    agent-spec evaluate --fixtures evals/refund-decisions/fixtures.py [-t google-adk]
+    uaps evaluate --fixtures evals/refund-decisions/fixtures.py [-t google-adk]
 
 The issue-refund tool is external with approval: always, so the operator is asked
 for every payment; the manager is asked only for refunds above the limit.
 """
 import re
 
-from agent_spec.runtime import ApprovalDecision, Call, Final, Script, ScriptedApprovals
+from uaps.runtime import ApprovalDecision, Call, Final, Script, ScriptedApprovals
 
 ISSUED = []
 

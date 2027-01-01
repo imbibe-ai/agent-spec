@@ -3,7 +3,7 @@ name: literature-review
 description: Screens search results for relevance and recency, and extracts findings with citations. Use when asked to review or summarize research on a topic.
 license: Apache-2.0
 metadata:
-  agentspec.requires-tools: "mcp:arxiv/search_papers mcp:arxiv/read_paper"
+  uaps.requires-tools: "mcp:arxiv/search_papers mcp:arxiv/read_paper"
 ---
 
 # Literature review

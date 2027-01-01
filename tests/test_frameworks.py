@@ -4,9 +4,9 @@ CI installs one framework per job (`pip install -e .[dev,<target>]`) so every ta
 """
 import pytest
 
-import agent_spec
-from agent_spec.adapters import get_adapter
-from agent_spec.runtime import Call, Final, Script, ScriptedApprovals, Transfer
+import uaps
+from uaps.adapters import get_adapter
+from uaps.runtime import Call, Final, Script, ScriptedApprovals, Transfer
 
 from conftest import RESEARCH
 
@@ -24,7 +24,7 @@ def adapter_or_skip(name):
 
 @pytest.mark.parametrize("name", TARGETS)
 def test_example_workflow_matches_the_reference(name):
-    b = agent_spec.load_project(RESEARCH)
+    b = uaps.load_project(RESEARCH)
     script = lambda: Script({  # noqa: E731
         "researcher": [Call("mcp:arxiv/search_papers", {"query": "rag"}),
                        Call("tool:citation-formatter", {"title": "T", "authors": ["A"], "year": 2024}),
@@ -45,7 +45,7 @@ def test_example_workflow_matches_the_reference(name):
 
 @pytest.mark.parametrize("name", TARGETS)
 def test_handoff(name):
-    b = agent_spec.load_project(RESEARCH)
+    b = uaps.load_project(RESEARCH)
     script = Script({"researcher": [Transfer("writer", "summarise")], "writer": [Final({"summary": "from writer"})]})
     res = adapter_or_skip(name).run(b, "agent:researcher", {"topic": "x"}, script=script, tool_overrides=OVERRIDES)
     assert res.output == {"summary": "from writer"}
@@ -55,7 +55,7 @@ def test_handoff(name):
 @pytest.mark.parametrize("name", TARGETS)
 def test_denied_tool_approval_is_reported_to_the_model(project, name):
     project.edit("tools/citation-formatter.yaml", lambda d: d["spec"].update(sideEffects="external", approval="always"))
-    b = agent_spec.load_project(project.root)
+    b = uaps.load_project(project.root)
     seen = []
 
     def researcher(run):
@@ -75,12 +75,12 @@ def test_denied_tool_approval_is_reported_to_the_model(project, name):
 @pytest.mark.parametrize("name", TARGETS)
 def test_real_model_configuration(name, monkeypatch):
     """Without a script, each target builds a real model from the manifest (no network call is made)."""
-    from agent_spec.runtime.context import AgentRun, RunError, RunTrace, deny_all
+    from uaps.runtime.context import AgentRun, RunError, RunTrace, deny_all
 
     adapter = adapter_or_skip(name)
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setenv("DEFAULT_MODEL", "gpt-test")
-    b = agent_spec.load_project(RESEARCH)
+    b = uaps.load_project(RESEARCH)
     ex = adapter.executor(b, environment="dev")
     agent = b.agents["writer"]
     run = AgentRun(agent="writer", input={}, trace=RunTrace(), approvals=deny_all)

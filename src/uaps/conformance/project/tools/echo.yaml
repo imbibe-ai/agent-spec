@@ -1,0 +1,20 @@
+apiVersion: uaps.imbibe.ai/v1alpha1
+kind: Tool
+metadata:
+  name: echo
+spec:
+  description: Conformance tool echo.
+  implementation:
+    python: src/tools/conformance.py:echo
+  input:
+    type: object
+    required: [text]
+    properties:
+      text: { type: string }
+  output:
+    type: object
+    properties:
+      text: { type: string }
+  sideEffects: none
+  errors:
+    - { code: BOOM, description: The fail tool always fails. }

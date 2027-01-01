@@ -22,10 +22,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
       - run: pytest
-      - run: agent-spec validate examples/research-assistant
-      - run: agent-spec evaluate --project examples/research-assistant --fixtures examples/research-assistant/evals/research-quality/fixtures.py
-      - run: agent-spec conformance --target reference
-      - run: cd /tmp && agent-spec init smoke && agent-spec validate --strict smoke
+      - run: uaps validate examples/research-assistant
+      - run: uaps evaluate --project examples/research-assistant --fixtures examples/research-assistant/evals/research-quality/fixtures.py
+      - run: uaps conformance --target reference
+      - run: cd /tmp && uaps init smoke && uaps validate --strict smoke
 
   frameworks:
     name: target ${{ matrix.target }}
@@ -41,9 +41,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev,${{ matrix.target }}]"
       - run: pytest tests/test_frameworks.py tests/test_conformance.py -rs
-      - run: agent-spec conformance --target ${{ matrix.target }}
+      - run: uaps conformance --target ${{ matrix.target }}
       - run: pytest tests/test_examples.py -rs
-      - run: agent-spec build --target ${{ matrix.target }} --project examples/research-assistant
+      - run: uaps build --target ${{ matrix.target }} --project examples/research-assistant
 
   mcp:
     runs-on: ubuntu-latest

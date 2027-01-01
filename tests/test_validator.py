@@ -1,8 +1,8 @@
 """One test per validation rule. Each mutates a copy of the example and checks the code."""
 import pytest
 
-import agent_spec
-from agent_spec.diagnostics import CODES
+import uaps
+from uaps.diagnostics import CODES
 
 from conftest import EXAMPLES, RESEARCH
 
@@ -15,12 +15,12 @@ M = "agent-project.yaml"
 
 def test_example_projects_have_no_errors():
     for p in sorted(x for x in EXAMPLES.iterdir() if (x / "agent-project.yaml").is_file()):
-        report = agent_spec.validate(p)
+        report = uaps.validate(p)
         assert report.ok, [d.format(p) for d in report.errors]
 
 
 def test_example_warnings_are_expected():
-    report = agent_spec.validate(RESEARCH)
+    report = uaps.validate(RESEARCH)
     assert report.diagnostics.codes() == ["AS404"]  # ragas/faithfulness needs the ragas runner
 
 
@@ -52,7 +52,7 @@ CASES = [
     # (code, file, mutation)
     ("AS001", T, lambda d: "kind: [unclosed"),
     ("AS002", T, _set(["kind"], "Gadget")),
-    ("AS003", T, _set(["apiVersion"], "agentspec.imbibe.ai/v9")),
+    ("AS003", T, _set(["apiVersion"], "uaps.imbibe.ai/v9")),
     ("AS100", T, _del(["spec", "sideEffects"])),
     ("AS101", T, _set(["metadata", "name"], "other-name")),
     ("AS105", R, _set(["spec", "input", "type"], "not-a-type")),
@@ -178,10 +178,10 @@ def test_parallel_and_conditional_steps_validate(project):
             "writes": {"notes": "${{ steps.second-opinion.output.summary }}"},
         })
     project.edit(W, fn)
-    assert agent_spec.validate(project.root).ok
+    assert uaps.validate(project.root).ok
 
 
 def test_report_to_dict(project):
-    d = agent_spec.validate(project.root).to_dict()
+    d = uaps.validate(project.root).to_dict()
     assert d["ok"] is True and d["warnings"] == 1
     assert d["diagnostics"][0]["file"] == E

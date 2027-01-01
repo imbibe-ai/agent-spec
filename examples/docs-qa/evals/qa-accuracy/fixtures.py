@@ -1,10 +1,10 @@
 """Offline fixtures: a scripted model that really calls the retriever, so the suite checks retrieval end to end.
 
-    agent-spec evaluate --fixtures evals/qa-accuracy/fixtures.py [-t langgraph]
+    uaps evaluate --fixtures evals/qa-accuracy/fixtures.py [-t langgraph]
 """
 import re
 
-from agent_spec.runtime import Call, Final, Script
+from uaps.runtime import Call, Final, Script
 
 
 def answerer(run):

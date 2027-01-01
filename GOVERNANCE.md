@@ -1,6 +1,6 @@
 # Governance
 
-Agent Spec is an open-source initiative started by Imbibe AI. This document says how decisions are made today and how that is meant to change as the community grows.
+UAPS is an open-source initiative started by Imbibe AI. This document says how decisions are made today and how that is meant to change as the community grows.
 
 ## Roles
 

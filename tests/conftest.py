@@ -38,6 +38,6 @@ class ProjectCopy:
         self.write(rel, out if isinstance(out, str) else doc)
 
     def codes(self) -> list[str]:
-        import agent_spec
+        import uaps
 
-        return agent_spec.validate(self.root).diagnostics.codes()
+        return uaps.validate(self.root).diagnostics.codes()

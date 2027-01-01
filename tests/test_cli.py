@@ -3,8 +3,8 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-import agent_spec
-from agent_spec.cli import app
+import uaps
+from uaps.cli import app
 
 from conftest import RESEARCH
 
@@ -25,7 +25,7 @@ def run(*args, cwd=None):
 
 def test_version():
     r = run("--version")
-    assert r.exit_code == 0 and agent_spec.__version__ in r.output
+    assert r.exit_code == 0 and uaps.__version__ in r.output
 
 
 def test_init_then_validate(tmp_path):
@@ -34,7 +34,7 @@ def test_init_then_validate(tmp_path):
     for f in ("agent-project.yaml", "AGENTS.md", "specs/constitution.md", "specs/001-first-feature/spec.md",
               "agents/assistant/agent.yaml", "evals/smoke/eval.yaml", ".gitignore"):
         assert (tmp_path / "demo" / f).is_file(), f
-    report = agent_spec.validate(tmp_path / "demo")
+    report = uaps.validate(tmp_path / "demo")
     assert report.ok and not report.warnings, [d.format() for d in report.diagnostics]
 
 
@@ -54,9 +54,9 @@ def test_every_add_command_keeps_the_project_valid(tmp_path):
     for args in steps:
         r = run(*args, cwd=root)
         assert r.exit_code == 0, (args, r.output)
-        report = agent_spec.validate(root)
+        report = uaps.validate(root)
         assert report.ok, (args, [d.format(root) for d in report.errors])
-    b = agent_spec.load_project(root)
+    b = uaps.load_project(root)
     assert [t.ref for t in b.agents["researcher"].doc.spec.tool_bindings()] == ["tool:web-search", "tool:send-email"]
     assert b.tools["send-email"].doc.spec.approval == "always"
     assert [s.id for s in b.workflows["pipeline"].doc.spec.steps] == ["researcher", "approve", "assistant"]
@@ -116,19 +116,19 @@ def test_status(tmp_path):
 
 
 def test_lifecycle_stages(tmp_path):
-    from agent_spec.lifecycle import status
+    from uaps.lifecycle import status
 
     root = tmp_path / "demo"
     run("init", "demo", "--dir", str(root))
     spec = root / "specs" / "001-first-feature"
     (spec / "spec.md").write_text((spec / "spec.md").read_text() + "\n[NEEDS CLARIFICATION: which users?]\n")
-    assert status(agent_spec.load_project(root)).features[0].stage == "clarify"
+    assert status(uaps.load_project(root)).features[0].stage == "clarify"
 
 
 def test_explain_and_schema(tmp_path):
     assert "upstream" in run("explain", "as304").output
     assert run("explain", "AS999").exit_code == 1
     r = run("schema", "show", "agent")
-    assert json.loads(r.output)["title"].startswith("Agent Spec Agent")
+    assert json.loads(r.output)["title"].startswith("UAPS Agent")
     r = run("schema", "export", str(tmp_path / "out"))
     assert (tmp_path / "out" / "workflow.schema.json").is_file()

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-import agent_spec
-from agent_spec.adapters import get_adapter
-from agent_spec.evaluation import evaluate
+import uaps
+from uaps.adapters import get_adapter
+from uaps.evaluation import evaluate
 
 from conftest import EXAMPLES
 
@@ -29,16 +29,16 @@ def test_there_are_three_examples():
 
 @pytest.mark.parametrize("project", PROJECTS, ids=[p.name for p in PROJECTS])
 def test_example_is_valid_and_documented(project):
-    report = agent_spec.validate(project)
+    report = uaps.validate(project)
     assert report.ok, [d.format(project) for d in report.errors]
     for f in ("README.md", "AGENTS.md", "specs/constitution.md"):
         assert (project / f).is_file(), f
-    assert agent_spec.load_project(project).evals, "every example has an eval suite"
+    assert uaps.load_project(project).evals, "every example has an eval suite"
 
 
 @pytest.mark.parametrize("project", PROJECTS, ids=[p.name for p in PROJECTS])
 def test_example_builds_for_its_targets(project, tmp_path):
-    b = agent_spec.load_project(project)
+    b = uaps.load_project(project)
     for t in b.project.spec.targets:
         result = get_adapter(t).build(b, tmp_path / t)
         assert (result.out_dir / "app.py").is_file()
@@ -56,7 +56,7 @@ def test_example_evals_pass_offline(project, target):
         kw["tool_overrides"] = fx.TOOL_OVERRIDES
     if hasattr(fx, "approvals"):
         kw["approvals"] = fx.approvals()
-    rep = evaluate(agent_spec.load_project(project), target=target, **kw)
+    rep = evaluate(uaps.load_project(project), target=target, **kw)
     failed = {s.suite: s.reasons for s in rep.suites if not s.passed}
     assert rep.passed, failed
     for s in rep.suites:
@@ -67,7 +67,7 @@ def test_refund_desk_asks_the_right_people():
     project = EXAMPLES / "refund-approvals"
     fx = fixtures_for(project)
     approvals = fx.approvals()
-    b = agent_spec.load_project(project)
+    b = uaps.load_project(project)
     res = get_adapter("reference").run(b, None, {"message": "ORD-1002 is the wrong size"}, script=fx.script(), approvals=approvals,
                                        tool_overrides=fx.TOOL_OVERRIDES)
     assert [r.name for r in approvals.requests] == ["manager-review", "tool:issue-refund"]
