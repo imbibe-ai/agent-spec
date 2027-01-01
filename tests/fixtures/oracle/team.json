@@ -1,0 +1,201 @@
+{
+  "component_type": "Swarm",
+  "id": "9cfc4424-ebdb-4754-a1a5-0d8b846664bf",
+  "name": "team",
+  "description": null,
+  "metadata": {},
+  "inputs": [],
+  "outputs": [],
+  "first_agent": {
+    "$component_ref": "e4858b46-089b-46ae-88d8-d453d18b329e"
+  },
+  "relationships": [
+    [
+      {
+        "$component_ref": "e4858b46-089b-46ae-88d8-d453d18b329e"
+      },
+      {
+        "$component_ref": "fe184a5e-f6a1-4fc1-bc6e-9f33193fe2f8"
+      }
+    ],
+    [
+      {
+        "$component_ref": "fe184a5e-f6a1-4fc1-bc6e-9f33193fe2f8"
+      },
+      {
+        "component_type": "A2AAgent",
+        "id": "fab4adbe-a747-4a70-97b4-1b3bafce2d78",
+        "name": "reviewer",
+        "description": null,
+        "metadata": {},
+        "inputs": [],
+        "outputs": [],
+        "agent_url": "https://review.example.com",
+        "connection_config": {
+          "component_type": "A2AConnectionConfig",
+          "id": "14217670-07e9-4852-ad13-93af6d75d22a",
+          "name": "rc",
+          "description": null,
+          "metadata": {},
+          "timeout": 600.0,
+          "headers": null,
+          "verify": true,
+          "key_file": null,
+          "cert_file": null,
+          "ssl_ca_cert": null
+        },
+        "session_parameters": {
+          "timeout": 60.0,
+          "poll_interval": 2.0,
+          "max_retries": 5
+        }
+      }
+    ]
+  ],
+  "handoff": "optional",
+  "$referenced_components": {
+    "e4858b46-089b-46ae-88d8-d453d18b329e": {
+      "component_type": "Agent",
+      "id": "e4858b46-089b-46ae-88d8-d453d18b329e",
+      "name": "researcher",
+      "description": "Finds papers",
+      "metadata": {},
+      "inputs": [
+        {
+          "title": "topic",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "papers",
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      ],
+      "llm_config": {
+        "component_type": "OllamaConfig",
+        "id": "e62d6d12-68d4-4a7b-bf2c-bb3e6ecfcca6",
+        "name": "local",
+        "description": null,
+        "metadata": {},
+        "model_id": "llama3.2",
+        "api_type": "chat_completions",
+        "url": "http://localhost:11434",
+        "api_key": null,
+        "default_generation_parameters": null
+      },
+      "system_prompt": "Find papers about {{topic}}.",
+      "tools": [
+        {
+          "component_type": "MCPTool",
+          "id": "18370eed-bc6b-4899-a25d-429a73b431ee",
+          "name": "search_papers",
+          "description": "Search arXiv",
+          "metadata": {},
+          "inputs": [
+            {
+              "title": "query",
+              "type": "string"
+            }
+          ],
+          "outputs": [],
+          "requires_confirmation": false,
+          "client_transport": {
+            "component_type": "StdioTransport",
+            "id": "89dd24ea-4b89-4fe3-856c-1d2db571b9c6",
+            "name": "arxiv",
+            "description": null,
+            "metadata": {},
+            "session_parameters": {
+              "read_timeout_seconds": 60.0
+            },
+            "command": "uvx",
+            "args": [
+              "arxiv-mcp-server"
+            ],
+            "env": null,
+            "cwd": null
+          }
+        },
+        {
+          "component_type": "RemoteTool",
+          "id": "b2452464-18f9-4a20-ae3b-aca39792a1e5",
+          "name": "weather",
+          "description": "Weather for a city",
+          "metadata": {},
+          "inputs": [
+            {
+              "title": "city",
+              "type": "string"
+            }
+          ],
+          "outputs": [],
+          "requires_confirmation": false,
+          "url": "https://api.example.com/weather?q={{city}}",
+          "http_method": "GET",
+          "api_spec_uri": null,
+          "data": {},
+          "query_params": {},
+          "headers": {},
+          "sensitive_headers": {}
+        }
+      ],
+      "toolboxes": [],
+      "human_in_the_loop": true
+    },
+    "fe184a5e-f6a1-4fc1-bc6e-9f33193fe2f8": {
+      "component_type": "Agent",
+      "id": "fe184a5e-f6a1-4fc1-bc6e-9f33193fe2f8",
+      "name": "writer",
+      "description": "Writes summaries",
+      "metadata": {},
+      "inputs": [
+        {
+          "title": "topic",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "summary",
+          "type": "string"
+        }
+      ],
+      "llm_config": {
+        "component_type": "OpenAiConfig",
+        "id": "c62797c5-73dd-4fd4-b313-ba44152701f7",
+        "name": "gpt",
+        "description": null,
+        "metadata": {},
+        "model_id": "gpt-4o-mini",
+        "api_type": "chat_completions",
+        "api_key": null,
+        "default_generation_parameters": null
+      },
+      "system_prompt": "Summarise the papers on {{topic}}.",
+      "tools": [
+        {
+          "component_type": "ServerTool",
+          "id": "4002766a-b957-43c9-a955-5224576f8a2b",
+          "name": "save_note",
+          "description": "Save a note",
+          "metadata": {},
+          "inputs": [
+            {
+              "title": "text",
+              "type": "string"
+            }
+          ],
+          "outputs": [],
+          "requires_confirmation": true
+        }
+      ],
+      "toolboxes": [],
+      "human_in_the_loop": true
+    }
+  },
+  "agentspec_version": "25.4.2"
+}

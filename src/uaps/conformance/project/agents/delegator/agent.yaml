@@ -1,0 +1,16 @@
+apiVersion: uaps.imbibe.ai/v1alpha1
+kind: Agent
+metadata:
+  name: delegator
+spec:
+  role: Pass work to a remote agent.
+  instructions:
+    text: Hand the task to the remote agent.
+  model: model:default
+  handoffs:
+    - a2a: https://remote.example/.well-known/agent-card.json
+  output:
+    type: object
+    required: [answer]
+    properties:
+      answer: { type: string }

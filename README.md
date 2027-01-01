@@ -139,7 +139,7 @@ uaps evaluate -t langgraph         # run the eval suites
 uaps conformance -t langgraph      # check the target against the spec
 ```
 
-How each framework supports each feature, and what cannot be translated, is in [docs/portability.md](docs/portability.md). Evaluation is described in [docs/evaluation.md](docs/evaluation.md) and target conformance in [docs/conformance.md](docs/conformance.md); to check a project against a real model, see [docs/live-runs.md](docs/live-runs.md).
+How each framework supports each feature, and what cannot be translated, is in [docs/portability.md](docs/portability.md). Evaluation is described in [docs/evaluation.md](docs/evaluation.md) and target conformance in [docs/conformance.md](docs/conformance.md); to check a project against a real model, see [docs/live-runs.md](docs/live-runs.md). Serving a project over HTTP and A2A, and Docker and Kubernetes deployments, are in [docs/serving.md](docs/serving.md); the Oracle Agent Spec export is in [docs/oracle-agentspec.md](docs/oracle-agentspec.md).
 
 Every rule the validator applies has a stable code, listed in [SPECIFICATION.md](SPECIFICATION.md#9-validation-rules). The full command list is in [docs/cli.md](docs/cli.md), and the Constitution → Release stages in [docs/lifecycle.md](docs/lifecycle.md).
 
@@ -164,7 +164,7 @@ print(bundle.agents["researcher"].doc.spec.role)
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the reference implementation is built |
 | [ROADMAP.md](ROADMAP.md) | MVP scope and phases |
 | [docs/getting-started.md](docs/getting-started.md) | A ten-minute walkthrough |
-| [docs/portability.md](docs/portability.md) · [docs/evaluation.md](docs/evaluation.md) · [docs/conformance.md](docs/conformance.md) · [docs/adapters.md](docs/adapters.md) · [docs/cli.md](docs/cli.md) · [docs/lifecycle.md](docs/lifecycle.md) · [docs/policies.md](docs/policies.md) · [docs/live-runs.md](docs/live-runs.md) | Guides |
+| [docs/portability.md](docs/portability.md) · [docs/evaluation.md](docs/evaluation.md) · [docs/conformance.md](docs/conformance.md) · [docs/adapters.md](docs/adapters.md) · [docs/cli.md](docs/cli.md) · [docs/lifecycle.md](docs/lifecycle.md) · [docs/policies.md](docs/policies.md) · [docs/knowledge.md](docs/knowledge.md) · [docs/serving.md](docs/serving.md) · [docs/oracle-agentspec.md](docs/oracle-agentspec.md) · [docs/live-runs.md](docs/live-runs.md) | Guides |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [GOVERNANCE.md](GOVERNANCE.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md) | Working on the project |
 
 ## Phase 1 research

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, List, Optional
 
 import typer
 
@@ -45,6 +45,10 @@ def _root(path: Optional[Path]) -> Path:
         typer.secho(f"No agent-project.yaml in {start.resolve()} or any parent folder. Run `uaps init` first.", fg="red", err=True)
         raise typer.Exit(2)
     return root
+
+
+def _load(path: Optional[Path]) -> Any:
+    return load_project(_root(path))
 
 
 def _fail(e: Exception) -> None:
@@ -209,6 +213,121 @@ def speckit_export(
     typer.echo(f"Install it in a Spec Kit project with: specify extension add --dev {dest}")
 
 
+@app.command("serve")
+def serve(
+    target: str = typer.Option("langgraph", "--target", "-t", help="Build target that runs the agents."),
+    host: str = typer.Option("127.0.0.1", help="Address to listen on (0.0.0.0 inside a container)."),
+    port: int = typer.Option(8080),
+    env: Optional[str] = typer.Option(None, help="Environment from the manifest."),
+    public_url: Optional[str] = typer.Option(None, help="URL clients reach this server at, used in Agent Cards (default: UAPS_PUBLIC_URL or host:port)."),
+    yes: bool = typer.Option(False, "--yes", help="Approve every request (trusted deployments only); otherwise approvals are denied."),
+    path: Optional[Path] = typer.Option(None, "--project"),
+) -> None:
+    """Serve the project over HTTP: POST /run, and A2A for agents with spec.a2a.expose."""
+    from . import serve as serving
+    from .runtime.context import approve_all, deny_all
+
+    bundle = _load(path)
+    srv = serving.make_server(bundle, target, host, port, public_url=public_url,
+                              run_kwargs={"environment": env, "approvals": approve_all if yes else deny_all})
+    typer.echo(f"Serving {bundle.name} on {target} at {srv.public_url}  (A2A: {', '.join(sorted(srv.exposed)) or 'none'})")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+
+
+@app.command("export")
+def export_cmd(
+    fmt: str = typer.Argument(..., help="Format. Only oracle-agentspec for now."),
+    out: Optional[Path] = typer.Option(None, "--out", help="Folder (default build/oracle-agentspec)."),
+    env: Optional[str] = typer.Option(None, help="Environment whose variables fill model ids."),
+    path: Optional[Path] = typer.Option(None, "--project"),
+) -> None:
+    """Export the project to another agent format: Oracle's Open Agent Specification JSON."""
+    if fmt != "oracle-agentspec":
+        _fail(ValueError(f"unknown format {fmt!r}; supported: oracle-agentspec"))
+    from .oracle import write_export
+
+    folder, ex = write_export(_load(path), out, env)
+    typer.echo(f"wrote {len(ex.files)} Agent Spec file(s) to {folder}")
+    if ex.lossy:
+        typer.echo(f"{len(ex.lossy)} feature(s) have no Agent Spec field; see {folder / 'EXPORT_REPORT.md'}")
+
+
+@app.command("import")
+def import_cmd(
+    fmt: str = typer.Argument(..., help="Format. Only oracle-agentspec for now."),
+    source: Path = typer.Argument(..., help="An Agent Spec JSON or YAML file, or a folder of them."),
+    into: Path = typer.Option(Path("."), "--into", help="Project folder to write (created if missing)."),
+    name: Optional[str] = typer.Option(None, help="Project name for a new manifest."),
+) -> None:
+    """Import Oracle Agent Spec components (Agent, Swarm, Flow) as UAPS documents."""
+    if fmt != "oracle-agentspec":
+        _fail(ValueError(f"unknown format {fmt!r}; supported: oracle-agentspec"))
+    from .oracle import import_components, read_components
+
+    comps = read_components(source)
+    if not comps:
+        _fail(ValueError(f"no Agent Spec components found in {source}"))
+    try:
+        files, notes = import_components(comps, into, name=name)
+    except ValueError as e:
+        _fail(e)
+    for f in files:
+        typer.echo(f"wrote {f}")
+    for n in notes:
+        typer.secho(f"note: {n}", fg="yellow")
+    typer.echo("Next: uaps validate" + (f" --project {into}" if into != Path(".") else ""))
+
+
+deploy_app = typer.Typer(help="Deployment files (Docker Compose, Kubernetes).", no_args_is_help=True)
+app.add_typer(deploy_app, name="deploy")
+
+
+@deploy_app.command("render")
+def deploy_render(
+    name: str,
+    out: Optional[Path] = typer.Option(None, "--out", help="Folder for the files (default build/deploy/<name>)."),
+    path: Optional[Path] = typer.Option(None, "--project"),
+) -> None:
+    """Build the deployment's target and write docker-compose.yaml and kubernetes.yaml for it."""
+    from .adapters.base import BuildError
+    from .deploy import render
+
+    bundle = _load(path)
+    try:
+        res = render(bundle, name, out)
+    except (KeyError, BuildError) as e:
+        _fail(e)
+    for f in res.files:
+        typer.echo(f"wrote {f}")
+    typer.echo(f"build: {res.build_dir}")
+    if res.secrets:
+        typer.echo("secrets to supply: " + ", ".join(res.secrets))
+
+
+a2a_app = typer.Typer(help="A2A Agent Cards.", no_args_is_help=True)
+app.add_typer(a2a_app, name="a2a")
+
+
+@a2a_app.command("card")
+def a2a_card(
+    agent: str,
+    url: str = typer.Option("http://localhost:8080", help="Base URL the agent is served at."),
+    path: Optional[Path] = typer.Option(None, "--project"),
+) -> None:
+    """Print the A2A Agent Card for an agent."""
+    from .a2a import agent_card
+
+    bundle = _load(path)
+    if agent not in bundle.agents:
+        _fail(ValueError(f"agent {agent!r} not found"))
+    typer.echo(json.dumps(agent_card(bundle, bundle.agents[agent], url), indent=2))
+
+
 @app.command("new-spec")
 def new_spec(
     title: str = typer.Argument(..., help="Feature title, e.g. 'literature search'."),
@@ -324,7 +443,7 @@ def portability(markdown: bool = typer.Option(False, help="Print the Markdown ta
 
 @app.command()
 def build(
-    target: str = typer.Option(..., "--target", "-t", help="langgraph, openai-agents, crewai or google-adk."),
+    target: str = typer.Option(..., "--target", "-t", help="langgraph, openai-agents, crewai, google-adk, or oracle-agentspec (an export)."),
     path: Optional[Path] = typer.Option(None, "--project"),
     out: Optional[Path] = typer.Option(None, help="Output folder (default: build/<target>)."),
 ) -> None:
@@ -332,6 +451,18 @@ def build(
     from .adapters import BuildError
 
     root = _root(path)
+    if target == "oracle-agentspec":
+        report = run_validate(load_project(root))
+        if report.diagnostics.errors:
+            for d in report.diagnostics.errors:
+                typer.secho(d.format(root), fg="red")
+            raise typer.Exit(1)
+        from .oracle import write_export
+
+        folder, ex = write_export(load_project(root), out)
+        typer.secho(f"✓ exported {len(ex.files)} Agent Spec file(s) to {_rel(folder, root)}", fg="green")
+        typer.echo(f"  report: {_rel(folder / 'EXPORT_REPORT.md', root)}")
+        return
     adapter = _adapter(target)
     try:
         result = adapter.build(load_project(root), out)

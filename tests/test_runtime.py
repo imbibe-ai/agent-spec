@@ -203,12 +203,17 @@ def test_human_input_step(project):
     assert res.output["notes"] == "be brief"
 
 
-def test_remote_agent_needs_a_client(project):
+def test_remote_agent_failure_is_a_step_failure(project):
     project.edit("workflows/research-pipeline.yaml", lambda d: d["spec"]["steps"].append(
         {"id": "remote", "type": "remote-agent", "remoteAgent": {"card": "https://example.com/.well-known/agent-card.json"}, "needs": ["write"]}))
     b = uaps.load_project(project.root)
-    with pytest.raises(StepFailed, match="A2A client"):
-        run(b)
+
+    async def unreachable(card, skill, args):
+        raise OSError("connection refused")
+
+    with pytest.raises(StepFailed, match="remote agent at https://example.com"):
+        get_adapter("reference").run(b, None, {"topic": "rag"}, script=happy_script(), approvals=ScriptedApprovals({"approve-papers": True}),
+                                     tool_overrides=OVERRIDES, remote_agent=unreachable)
 
     async def client(card, skill, args):
         return {"ok": card}

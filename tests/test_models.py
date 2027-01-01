@@ -8,7 +8,7 @@ from conftest import RESEARCH
 def test_documents_round_trip_unchanged():
     bundle = uaps.load_project(RESEARCH)
     docs = list(bundle.documents())
-    assert len(docs) == 6
+    assert len(docs) == 7  # manifest, 2 agents, tool, workflow, eval suite, deployment
     for d in docs:
         assert d.doc.to_doc() == d.raw, d.path
 

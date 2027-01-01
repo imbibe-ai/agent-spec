@@ -29,7 +29,7 @@ SUPPORT = {
     "agent.instructions": S.NATIVE, "agent.model": S.NATIVE, "agent.tools.native": S.NATIVE, "agent.tools.mcp": S.NATIVE,
     "agent.structured-output": S.NATIVE, "agent.handoffs": S.NATIVE, "agent.skills": S.EMULATED,
     "agent.guardrails": S.EMULATED, "tool.approval": S.EMULATED, "tool.http": S.EMULATED,
-    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED, "agent.memory.long-term": S.EMULATED,
+    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED, "agent.memory.long-term": S.EMULATED, "agent.knowledge": S.EMULATED, "workflow.remote-agent": S.EMULATED, "agent.a2a-expose": S.EMULATED, "agent.a2a-handoff": S.EMULATED,
     "permissions.network": S.NOT_ENFORCED, "permissions.filesystem": S.NOT_ENFORCED,
     "agent.strategy.plan-and-execute": S.EMULATED,
     "workflow.sequential": S.EMULATED, "workflow.parallel": S.EMULATED, "workflow.conditional": S.EMULATED,
@@ -37,6 +37,10 @@ SUPPORT = {
     "workflow.tool-step": S.EMULATED, "workflow.error-policy": S.EMULATED,
 }
 NOTES = {
+    "agent.a2a-handoff": "a transfer_to_remote_<host> tool that sends the task to the remote agent with the UAPS A2A client (JSON-RPC, A2A 1.0 or 0.3)",
+    "agent.a2a-expose": "uaps serve publishes the agent's Agent Card and answers A2A SendMessage requests",
+    "workflow.remote-agent": "the step calls the remote agent with the UAPS A2A client",
+    "agent.knowledge": "a search_<pipeline> tool per pipeline, backed by the UAPS retrieval runtime (BM25 or embeddings)",
     "agent.memory.long-term": "remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)",
     "agent.tools.mcp": "MCP tools are called through the UAPS MCP client and exposed as FunctionTools, so approvals and limits apply the same way as on other targets",
     "agent.skills": "skill names and descriptions are added to the instructions; a load_skill function tool returns SKILL.md bodies",
@@ -180,6 +184,7 @@ class OpenAIAgentsExecutor:
             handoff_description=agent.doc.spec.role,
             tools=[self._function_tool(t, run) for t in tools],
             model=model, model_settings=settings, output_type=out,
+            **({"tool_use_behavior": {"stop_at_tool_names": [t.name for t in tools if t.return_direct]}} if any(t.return_direct for t in tools) else {}),
         )
         built[agent.name] = (sdk, run)
         handoffs = []

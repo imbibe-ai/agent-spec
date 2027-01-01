@@ -1,0 +1,453 @@
+{
+  "component_type": "Flow",
+  "id": "6c1e07c8-72cd-4d17-a3dc-fcbefbf1c747",
+  "name": "research-flow",
+  "description": null,
+  "metadata": {},
+  "inputs": [
+    {
+      "title": "topic",
+      "type": "string"
+    }
+  ],
+  "outputs": [
+    {
+      "title": "summary",
+      "type": "string"
+    }
+  ],
+  "start_node": {
+    "$component_ref": "df6262a4-2aa1-41b2-ab3b-66b465e3c6bf"
+  },
+  "nodes": [
+    {
+      "$component_ref": "df6262a4-2aa1-41b2-ab3b-66b465e3c6bf"
+    },
+    {
+      "$component_ref": "fe2752e8-e484-4df5-9b54-d20a3ce130d6"
+    },
+    {
+      "$component_ref": "bcf68fc0-87ac-41be-91fe-c94dabaaaba8"
+    },
+    {
+      "$component_ref": "1d0aa93a-f684-4a31-804a-c95b28508b04"
+    },
+    {
+      "$component_ref": "23da2f93-bde5-4ee0-b3e7-e638d4cc5971"
+    },
+    {
+      "$component_ref": "8142d79c-4d4f-4c1b-8ad2-ea39cc0d16ba"
+    }
+  ],
+  "control_flow_connections": [
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "f1ab15f5-c7b1-43bb-95cb-4b486bb746a6",
+      "name": "c0",
+      "description": null,
+      "metadata": {},
+      "from_node": {
+        "$component_ref": "df6262a4-2aa1-41b2-ab3b-66b465e3c6bf"
+      },
+      "from_branch": null,
+      "to_node": {
+        "$component_ref": "fe2752e8-e484-4df5-9b54-d20a3ce130d6"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "073cc70e-5ac8-43a5-bb26-ec4a6ee2e9c8",
+      "name": "c1",
+      "description": null,
+      "metadata": {},
+      "from_node": {
+        "$component_ref": "fe2752e8-e484-4df5-9b54-d20a3ce130d6"
+      },
+      "from_branch": null,
+      "to_node": {
+        "$component_ref": "bcf68fc0-87ac-41be-91fe-c94dabaaaba8"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "7daeb367-bd49-44c4-8ac8-8703fe48c517",
+      "name": "c2",
+      "description": null,
+      "metadata": {},
+      "from_node": {
+        "$component_ref": "bcf68fc0-87ac-41be-91fe-c94dabaaaba8"
+      },
+      "from_branch": null,
+      "to_node": {
+        "$component_ref": "1d0aa93a-f684-4a31-804a-c95b28508b04"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "62b2d2c5-e6e7-4ef5-9413-06d81ce201b1",
+      "name": "c3",
+      "description": null,
+      "metadata": {},
+      "from_node": {
+        "$component_ref": "1d0aa93a-f684-4a31-804a-c95b28508b04"
+      },
+      "from_branch": null,
+      "to_node": {
+        "$component_ref": "23da2f93-bde5-4ee0-b3e7-e638d4cc5971"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "id": "6de3c202-06b0-470c-ae85-4dd359555b1b",
+      "name": "c4",
+      "description": null,
+      "metadata": {},
+      "from_node": {
+        "$component_ref": "23da2f93-bde5-4ee0-b3e7-e638d4cc5971"
+      },
+      "from_branch": null,
+      "to_node": {
+        "$component_ref": "8142d79c-4d4f-4c1b-8ad2-ea39cc0d16ba"
+      }
+    }
+  ],
+  "data_flow_connections": [
+    {
+      "component_type": "DataFlowEdge",
+      "id": "c03172a6-2d10-48f9-b120-b0cf432b0f5d",
+      "name": "d1",
+      "description": null,
+      "metadata": {},
+      "source_node": {
+        "$component_ref": "df6262a4-2aa1-41b2-ab3b-66b465e3c6bf"
+      },
+      "source_output": "topic",
+      "destination_node": {
+        "$component_ref": "fe2752e8-e484-4df5-9b54-d20a3ce130d6"
+      },
+      "destination_input": "topic"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "564820e4-55b2-4166-b847-ebcfa3d9c5ed",
+      "name": "d2",
+      "description": null,
+      "metadata": {},
+      "source_node": {
+        "$component_ref": "df6262a4-2aa1-41b2-ab3b-66b465e3c6bf"
+      },
+      "source_output": "topic",
+      "destination_node": {
+        "$component_ref": "1d0aa93a-f684-4a31-804a-c95b28508b04"
+      },
+      "destination_input": "topic"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "b56a9d6f-f569-4dbf-9e5b-77dc64288473",
+      "name": "d3",
+      "description": null,
+      "metadata": {},
+      "source_node": {
+        "$component_ref": "1d0aa93a-f684-4a31-804a-c95b28508b04"
+      },
+      "source_output": "summary",
+      "destination_node": {
+        "$component_ref": "23da2f93-bde5-4ee0-b3e7-e638d4cc5971"
+      },
+      "destination_input": "text"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "id": "94ce1be8-3ff3-4191-9f19-784ca86f3d20",
+      "name": "d4",
+      "description": null,
+      "metadata": {},
+      "source_node": {
+        "$component_ref": "1d0aa93a-f684-4a31-804a-c95b28508b04"
+      },
+      "source_output": "summary",
+      "destination_node": {
+        "$component_ref": "8142d79c-4d4f-4c1b-8ad2-ea39cc0d16ba"
+      },
+      "destination_input": "summary"
+    }
+  ],
+  "$referenced_components": {
+    "df6262a4-2aa1-41b2-ab3b-66b465e3c6bf": {
+      "component_type": "StartNode",
+      "id": "df6262a4-2aa1-41b2-ab3b-66b465e3c6bf",
+      "name": "start",
+      "description": null,
+      "metadata": {},
+      "inputs": [
+        {
+          "title": "topic",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "topic",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ]
+    },
+    "fe2752e8-e484-4df5-9b54-d20a3ce130d6": {
+      "component_type": "AgentNode",
+      "id": "fe2752e8-e484-4df5-9b54-d20a3ce130d6",
+      "name": "research",
+      "description": null,
+      "metadata": {},
+      "inputs": [
+        {
+          "title": "topic",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "papers",
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "agent": {
+        "component_type": "Agent",
+        "id": "e4858b46-089b-46ae-88d8-d453d18b329e",
+        "name": "researcher",
+        "description": "Finds papers",
+        "metadata": {},
+        "inputs": [
+          {
+            "title": "topic",
+            "type": "string"
+          }
+        ],
+        "outputs": [
+          {
+            "title": "papers",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        ],
+        "llm_config": {
+          "component_type": "OllamaConfig",
+          "id": "e62d6d12-68d4-4a7b-bf2c-bb3e6ecfcca6",
+          "name": "local",
+          "description": null,
+          "metadata": {},
+          "model_id": "llama3.2",
+          "api_type": "chat_completions",
+          "url": "http://localhost:11434",
+          "api_key": null,
+          "default_generation_parameters": null
+        },
+        "system_prompt": "Find papers about {{topic}}.",
+        "tools": [
+          {
+            "component_type": "MCPTool",
+            "id": "18370eed-bc6b-4899-a25d-429a73b431ee",
+            "name": "search_papers",
+            "description": "Search arXiv",
+            "metadata": {},
+            "inputs": [
+              {
+                "title": "query",
+                "type": "string"
+              }
+            ],
+            "outputs": [],
+            "requires_confirmation": false,
+            "client_transport": {
+              "component_type": "StdioTransport",
+              "id": "89dd24ea-4b89-4fe3-856c-1d2db571b9c6",
+              "name": "arxiv",
+              "description": null,
+              "metadata": {},
+              "session_parameters": {
+                "read_timeout_seconds": 60.0
+              },
+              "command": "uvx",
+              "args": [
+                "arxiv-mcp-server"
+              ],
+              "env": null,
+              "cwd": null
+            }
+          },
+          {
+            "component_type": "RemoteTool",
+            "id": "b2452464-18f9-4a20-ae3b-aca39792a1e5",
+            "name": "weather",
+            "description": "Weather for a city",
+            "metadata": {},
+            "inputs": [
+              {
+                "title": "city",
+                "type": "string"
+              }
+            ],
+            "outputs": [],
+            "requires_confirmation": false,
+            "url": "https://api.example.com/weather?q={{city}}",
+            "http_method": "GET",
+            "api_spec_uri": null,
+            "data": {},
+            "query_params": {},
+            "headers": {},
+            "sensitive_headers": {}
+          }
+        ],
+        "toolboxes": [],
+        "human_in_the_loop": true
+      }
+    },
+    "bcf68fc0-87ac-41be-91fe-c94dabaaaba8": {
+      "component_type": "InputMessageNode",
+      "id": "bcf68fc0-87ac-41be-91fe-c94dabaaaba8",
+      "name": "check",
+      "description": null,
+      "metadata": {},
+      "inputs": [],
+      "outputs": [
+        {
+          "description": "Input provided by the user",
+          "title": "user_input",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "message": "Are these papers right?"
+    },
+    "1d0aa93a-f684-4a31-804a-c95b28508b04": {
+      "component_type": "AgentNode",
+      "id": "1d0aa93a-f684-4a31-804a-c95b28508b04",
+      "name": "write",
+      "description": null,
+      "metadata": {},
+      "inputs": [
+        {
+          "title": "topic",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "summary",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "agent": {
+        "component_type": "Agent",
+        "id": "fe184a5e-f6a1-4fc1-bc6e-9f33193fe2f8",
+        "name": "writer",
+        "description": "Writes summaries",
+        "metadata": {},
+        "inputs": [
+          {
+            "title": "topic",
+            "type": "string"
+          }
+        ],
+        "outputs": [
+          {
+            "title": "summary",
+            "type": "string"
+          }
+        ],
+        "llm_config": {
+          "component_type": "OpenAiConfig",
+          "id": "c62797c5-73dd-4fd4-b313-ba44152701f7",
+          "name": "gpt",
+          "description": null,
+          "metadata": {},
+          "model_id": "gpt-4o-mini",
+          "api_type": "chat_completions",
+          "api_key": null,
+          "default_generation_parameters": null
+        },
+        "system_prompt": "Summarise the papers on {{topic}}.",
+        "tools": [
+          {
+            "$component_ref": "4002766a-b957-43c9-a955-5224576f8a2b"
+          }
+        ],
+        "toolboxes": [],
+        "human_in_the_loop": true
+      }
+    },
+    "4002766a-b957-43c9-a955-5224576f8a2b": {
+      "component_type": "ServerTool",
+      "id": "4002766a-b957-43c9-a955-5224576f8a2b",
+      "name": "save_note",
+      "description": "Save a note",
+      "metadata": {},
+      "inputs": [
+        {
+          "title": "text",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "requires_confirmation": true
+    },
+    "23da2f93-bde5-4ee0-b3e7-e638d4cc5971": {
+      "component_type": "ToolNode",
+      "id": "23da2f93-bde5-4ee0-b3e7-e638d4cc5971",
+      "name": "save",
+      "description": null,
+      "metadata": {},
+      "inputs": [
+        {
+          "title": "text",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "branches": [
+        "next"
+      ],
+      "tool": {
+        "$component_ref": "4002766a-b957-43c9-a955-5224576f8a2b"
+      }
+    },
+    "8142d79c-4d4f-4c1b-8ad2-ea39cc0d16ba": {
+      "component_type": "EndNode",
+      "id": "8142d79c-4d4f-4c1b-8ad2-ea39cc0d16ba",
+      "name": "end",
+      "description": null,
+      "metadata": {},
+      "inputs": [
+        {
+          "title": "summary",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "summary",
+          "type": "string"
+        }
+      ],
+      "branches": [],
+      "branch_name": "next"
+    }
+  },
+  "agentspec_version": "25.4.2"
+}

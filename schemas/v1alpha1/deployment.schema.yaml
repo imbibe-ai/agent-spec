@@ -1,0 +1,65 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://uaps.imbibe.ai/schemas/v1alpha1/deployment.schema.yaml
+title: UAPS Deployment (deployments/<name>.yaml)
+description: >
+  How to run a build as a service: which target and environment, where, and
+  with what resources. `uaps deploy render <name>` turns it into Docker Compose
+  and Kubernetes files that run `uaps serve`. Secret values are never written;
+  the files reference them by name.
+type: object
+required: [apiVersion, kind, metadata, spec]
+additionalProperties: false
+properties:
+  apiVersion: { $ref: "common.schema.yaml#/$defs/apiVersion" }
+  kind: { const: Deployment }
+  metadata: { $ref: "common.schema.yaml#/$defs/metadata" }
+  spec:
+    type: object
+    required: [target]
+    additionalProperties: false
+    patternProperties:
+      "^x-": {}
+    properties:
+      target:
+        description: Build target that runs the agents.
+        enum: [langgraph, openai-agents, crewai, google-adk, reference]
+      environment:
+        description: Environment from the manifest. Its variables and secrets are passed to the service.
+        $ref: "common.schema.yaml#/$defs/name"
+      platforms:
+        description: Files to render. Default both.
+        type: array
+        items: { enum: [docker-compose, kubernetes] }
+        uniqueItems: true
+        minItems: 1
+      image:
+        description: Container image to run. Default <project>-<target>:<version>, built from the build folder.
+        type: string
+      port: { type: integer, minimum: 1, maximum: 65535, default: 8080 }
+      publicUrl:
+        description: URL clients reach the service at. Used in A2A Agent Cards.
+        type: string
+        format: uri
+      replicas: { type: integer, minimum: 1, default: 1 }
+      approvals:
+        description: >
+          What the service does when a tool needs a human approval. deny (the default) refuses;
+          approve-all approves everything and is only for trusted, internal deployments.
+        enum: [deny, approve-all]
+        default: deny
+      variables: { $ref: "common.schema.yaml#/$defs/stringMap" }
+      resources:
+        type: object
+        additionalProperties: false
+        properties:
+          cpu: { type: string, description: "Kubernetes CPU request, e.g. 500m." }
+          memory: { type: string, description: "Kubernetes memory request, e.g. 512Mi." }
+      kubernetes:
+        type: object
+        additionalProperties: false
+        properties:
+          namespace: { $ref: "common.schema.yaml#/$defs/name" }
+          secretName:
+            description: Kubernetes Secret that holds the environment's secrets. Default <deployment>-secrets.
+            type: string
+          serviceType: { enum: [ClusterIP, NodePort, LoadBalancer], default: ClusterIP }

@@ -28,7 +28,7 @@ from pydantic import ValidationError
 
 from ._version import API_GROUP, API_VERSION
 from .diagnostics import DiagnosticList
-from .models import KIND_MODELS, Agent, EvalSuite, Policy, Project, Prompt, Skill, SkillFrontmatter, Tool, Workflow
+from .models import KIND_MODELS, Agent, Deployment, EvalSuite, Pipeline, Policy, Project, Prompt, Skill, SkillFrontmatter, Tool, Workflow
 from .models.base import Document
 from .models.prompt import PROMPT_SUFFIXES
 from .refs import Ref, try_parse
@@ -74,6 +74,8 @@ class ProjectBundle:
     workflows: dict[str, Loaded[Workflow]] = field(default_factory=dict)
     evals: dict[str, Loaded[EvalSuite]] = field(default_factory=dict)
     policies: dict[str, Loaded[Policy]] = field(default_factory=dict)
+    pipelines: dict[str, Loaded[Pipeline]] = field(default_factory=dict)
+    deployments: dict[str, Loaded[Deployment]] = field(default_factory=dict)
     skills: dict[str, Skill] = field(default_factory=dict)
     prompts: dict[str, Prompt] = field(default_factory=dict)
     diagnostics: DiagnosticList = field(default_factory=DiagnosticList)
@@ -92,7 +94,7 @@ class ProjectBundle:
     def documents(self) -> Iterator[Loaded[Any]]:
         if self.manifest:
             yield self.manifest
-        for group in (self.agents, self.tools, self.workflows, self.evals, self.policies):
+        for group in (self.agents, self.tools, self.workflows, self.evals, self.policies, self.pipelines, self.deployments):
             yield from group.values()
 
     def resolve(self, ref: str | Ref) -> Any | None:
@@ -120,6 +122,8 @@ class ProjectBundle:
             return self.project.spec.mcp_server(r.server or "") if self.manifest else None
         if r.kind == "policy":
             return self.policies.get(r.name)
+        if r.kind == "pipeline":
+            return self.pipelines.get(r.name)
         return None
 
     def instructions_text(self, agent: Loaded[Agent]) -> str | None:
@@ -237,12 +241,14 @@ def load_project(path: str | Path = ".", *, strict: bool = False) -> ProjectBund
         "workflows": root / (paths.workflows if paths else "workflows"),
         "evals": root / (paths.evals if paths else "evals"),
         "policies": root / (paths.policies if paths else "policies"),
+        "pipelines": root / (paths.pipelines if paths else "pipelines"),
+        "deployment": root / (paths.deployment if paths else "deployment"),
     }
     build_dir = (root / (paths.build if paths else "build")).resolve()
 
     seen: set[Path] = set()
     groups = {"Agent": bundle.agents, "Tool": bundle.tools, "Workflow": bundle.workflows, "EvalSuite": bundle.evals,
-              "Policy": bundle.policies}
+              "Policy": bundle.policies, "Pipeline": bundle.pipelines, "Deployment": bundle.deployments}
     for folder in comp_dirs.values():
         for yp in _iter_yaml(folder):
             if yp.resolve() in seen:

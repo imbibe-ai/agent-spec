@@ -131,7 +131,7 @@ def enabled(agent: Loaded[Agent]) -> bool:
     return bool(m and m.long_term and m.long_term.enabled)
 
 
-def memory_tools(agent: Loaded[Agent], store: MemoryStore, scope: str) -> list[PortableTool]:
+def memory_tools(agent: Loaded[Agent], store: MemoryStore, scope: str, ranker: Any = None) -> list[PortableTool]:
     lt = agent.doc.spec.memory.long_term  # type: ignore[union-attr]
     retention = lt.retention_days if lt else None
 
@@ -143,7 +143,17 @@ def memory_tools(agent: Loaded[Agent], store: MemoryStore, scope: str) -> list[P
         return {"saved": item["id"]}
 
     async def recall(args: dict[str, Any]) -> Any:
-        return store.search(scope, str(args.get("query", "")), int(args.get("k", 5) or 5), retention)
+        query, k = str(args.get("query", "")), int(args.get("k", 5) or 5)
+        if ranker is None or not query.strip():
+            return store.search(scope, query, k, retention)
+        import asyncio
+
+        items = store.search(scope, "", 10_000, retention)  # every memory in scope, newest first
+        if not items:
+            return []
+        scores = await asyncio.to_thread(ranker, [i["text"] for i in items], query)
+        order = sorted(range(len(items)), key=lambda n: (-scores[n], n))
+        return [items[n] for n in order[:k] if scores[n] > 0]
 
     return [
         PortableTool(ref="memory:remember", name="remember",
