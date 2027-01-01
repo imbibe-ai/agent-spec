@@ -1,0 +1,5 @@
+{"id": "install-pip", "input": {"question": "How do I install Orbit CLI with pip?"}, "expected": ["pip install orbit-cli"]}
+{"id": "config-path", "input": {"question": "Where does Orbit read its configuration from?"}, "expected": ["config.toml"]}
+{"id": "dry-run", "input": {"question": "How can I see what orbit sync would upload without uploading?"}, "expected": ["--dry-run"]}
+{"id": "e401", "input": {"question": "What does error E401 mean during sync?"}, "expected": ["orbit login"]}
+{"id": "unknown", "input": {"question": "Does Orbit support Windows ARM laptops?"}, "expected": ["does not say"]}

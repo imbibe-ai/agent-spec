@@ -1,0 +1,4 @@
+{"id": "small-eligible", "input": {"message": "My mug arrived broken, order ORD-1001. Refund please."}, "expected": {"status": "succeeded", "managerReview": "skipped"}}
+{"id": "large-eligible", "input": {"message": "ORD-1002 is the wrong size, I want my money back."}, "expected": {"status": "succeeded", "managerReview": "succeeded"}}
+{"id": "too-late", "input": {"message": "Refund ORD-1003 please, I changed my mind."}, "expected": {"status": "skipped", "managerReview": "skipped"}}
+{"id": "already-refunded", "input": {"message": "Where is my refund for ORD-1004?"}, "expected": {"status": "skipped", "managerReview": "skipped"}}

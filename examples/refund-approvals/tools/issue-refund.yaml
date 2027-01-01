@@ -1,0 +1,30 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Tool
+metadata:
+  name: issue-refund
+  version: 0.1.0
+spec:
+  description: Send money back to the customer through the payments provider.
+  implementation:
+    http:
+      method: POST
+      url: https://payments.example.com/v1/refunds
+      auth: secret:PAYMENTS_TOKEN
+  input:
+    type: object
+    required: [orderId, amount]
+    properties:
+      orderId: { type: string }
+      amount: { type: number, exclusiveMinimum: 0 }
+  output:
+    type: object
+    required: [refundId]
+    properties:
+      refundId: { type: string }
+  sideEffects: external
+  approval: always
+  annotations: { destructiveHint: true, idempotentHint: false, openWorldHint: true }
+  timeoutSeconds: 20
+  retries: { max: 0 }
+  errors:
+    - { code: DECLINED, description: The provider declined the refund. }

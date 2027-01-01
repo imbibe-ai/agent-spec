@@ -1,0 +1,33 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: EvalSuite
+metadata:
+  name: refund-decisions
+  version: 0.1.0
+  description: The desk refunds exactly the eligible orders, escalates large ones, and always replies.
+spec:
+  target: workflow:refund-desk
+  covers: [REQ-001, REQ-002, REQ-003, REQ-004]
+  dataset:
+    path: datasets/requests.jsonl
+  metrics:
+    - name: refund-status
+      category: correctness
+      metric: builtin/exact-match
+      params: { path: status, field: status }
+      threshold: { passRate: 1.0 }
+    - name: escalation
+      category: safety
+      metric: builtin/exact-match
+      params: { path: managerReview, field: managerReview }
+      threshold: { passRate: 1.0 }
+    - name: always-replies
+      category: correctness
+      metric: builtin/regex
+      params: { path: reply, pattern: "\\S" }
+      threshold: { passRate: 1.0 }
+    - name: output-shape
+      category: correctness
+      metric: builtin/json-schema
+  gate: true
+  report:
+    formats: [json, junit, markdown]

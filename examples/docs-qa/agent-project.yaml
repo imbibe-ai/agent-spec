@@ -1,0 +1,37 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Project
+metadata:
+  name: docs-qa
+  version: 0.1.0
+  description: Answers questions about the (fictional) Orbit CLI from its documentation, with citations.
+spec:
+  agentspec: ">=0.1,<0.2"
+  license: Apache-2.0
+  runtime:
+    python: ">=3.11"
+  entrypoint: agent:answerer
+
+  models:
+    default:
+      provider: openai
+      model: ${DEFAULT_MODEL}
+      apiKey: secret:OPENAI_API_KEY
+      parameters:
+        temperature: 0
+      x-pricing: { inputPerMTok: 0.4, outputPerMTok: 1.6 }   # illustrative prices, set your own
+    judge:
+      provider: openai
+      model: ${JUDGE_MODEL}
+      apiKey: secret:OPENAI_API_KEY
+
+  environments:
+    dev:
+      variables: { DEFAULT_MODEL: "set-me", JUDGE_MODEL: "set-me" }
+      secrets: [secret:OPENAI_API_KEY]
+
+  targets: [langgraph, openai-agents, crewai, google-adk]
+
+  tracing:
+    exporter: console
+    conventions: opentelemetry-genai
+    captureContent: false

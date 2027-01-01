@@ -1,0 +1,17 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Tool
+metadata:
+  name: refund-policy
+  version: 0.1.0
+spec:
+  description: The current refund policy, including the largest refund that needs no manager review.
+  implementation:
+    python: src/tools/orders.py:refund_policy
+  input: { type: object, properties: {} }
+  output:
+    type: object
+    required: [autoApproveLimit]
+    properties:
+      autoApproveLimit: { type: number }
+      windowDays: { type: integer }
+  sideEffects: none

@@ -5,6 +5,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- Examples (Phase 8): `docs-qa` (retrieval-augmented Q&A with a dependency-free BM25 retriever, citations, groundedness judge, cost budget) and `refund-approvals` (parallel steps, conditions, a manager's decision as a human input step, an external HTTP tool with `approval: always`, error policies), each with a spec, eval suite and offline fixtures; docs/getting-started.md and examples/README.md. Every example passes its evals on all four frameworks.
 - Evaluation (Phase 7): `agent-spec evaluate` with the built-in metrics (exact-match, contains, regex, json-schema, llm-judge, tool-called), thresholds, pass^k repetitions, latency/token/cost budgets, regression baselines (file or git ref), JSON/JUnit/Markdown reports with OpenTelemetry `gen_ai.evaluation.*` records, runner plugins (`agent_spec.runners`), and fixtures files for offline runs. docs/evaluation.md.
 - Conformance suite (Phase 7): 27 scenarios in `agent_spec.conformance` and `agent-spec conformance --target`. LangGraph, OpenAI Agents SDK, CrewAI and Google ADK pass 27/27 with a scripted model. docs/conformance.md.
 - Token usage is recorded from every framework; **spec** optional `x-pricing` on model profiles turns it into cost.

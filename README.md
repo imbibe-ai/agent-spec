@@ -17,7 +17,7 @@
 
 It is **not** another agent runtime. It composes the open standards that already exist and adds only what none of them cover.
 
-> **Status: pre-alpha.** The `v1alpha1` specification, schemas, Python SDK, validator, CLI and build targets for LangGraph, the OpenAI Agents SDK, CrewAI and Google ADK, the evaluation runner and the conformance suite are here. More end-to-end examples are arriving next; see the [roadmap](ROADMAP.md). Nothing is published to PyPI yet.
+> **Status: pre-alpha.** The `v1alpha1` specification, schemas, Python SDK, validator, CLI and build targets for LangGraph, the OpenAI Agents SDK, CrewAI and Google ADK, the evaluation runner, the conformance suite and three end-to-end examples are here. Nothing is published to PyPI yet; see the [roadmap](ROADMAP.md).
 
 ## Why
 
@@ -101,7 +101,7 @@ spec:
     requireApprovalFor: [write, external]
 ```
 
-The full worked example is in [`examples/research-assistant/`](examples/research-assistant/).
+Three complete examples are in [`examples/`](examples/): a research assistant, a RAG Q&A app and a human-approval refund workflow. New here? Start with [docs/getting-started.md](docs/getting-started.md).
 
 ## Quick start
 
@@ -148,6 +148,8 @@ print(bundle.agents["researcher"].doc.spec.role)
 | [SPECIFICATION.md](SPECIFICATION.md) | The normative v1alpha1 specification |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the reference implementation is built |
 | [ROADMAP.md](ROADMAP.md) | MVP scope and phases |
+| [docs/getting-started.md](docs/getting-started.md) | A ten-minute walkthrough |
+| [docs/portability.md](docs/portability.md) · [docs/evaluation.md](docs/evaluation.md) · [docs/conformance.md](docs/conformance.md) · [docs/adapters.md](docs/adapters.md) · [docs/cli.md](docs/cli.md) · [docs/lifecycle.md](docs/lifecycle.md) | Guides |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [GOVERNANCE.md](GOVERNANCE.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md) | Working on the project |
 
 ## Phase 1 research

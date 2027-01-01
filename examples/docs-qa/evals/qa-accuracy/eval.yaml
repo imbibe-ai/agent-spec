@@ -1,0 +1,42 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: EvalSuite
+metadata:
+  name: qa-accuracy
+  version: 0.1.0
+  description: Answers contain the right facts, cite retrieved passages and stay grounded.
+spec:
+  target: agent:answerer
+  covers: [REQ-001, REQ-002, REQ-003]
+  runner: builtin
+  dataset:
+    path: datasets/questions.jsonl
+  repetitions: 1
+  metrics:
+    - name: output-shape
+      category: correctness
+      metric: builtin/json-schema
+      threshold: { passRate: 1.0 }
+    - name: key-facts
+      category: correctness
+      metric: builtin/contains
+      params: { path: answer }
+      threshold: { passRate: 0.8 }
+    - name: retrieves-first
+      category: tool-use
+      metric: builtin/tool-called
+      params: { tools: [tool:search-docs] }
+      threshold: { passRate: 1.0 }
+    - name: grounded
+      category: grounding
+      metric: builtin/llm-judge
+      judge: model:judge
+      params:
+        rubric: Every statement in the answer is supported by the cited passages, and every citation is a passage the agent retrieved.
+        passScore: 0.8
+      threshold: { min: 0.8 }
+  budgets:
+    latencyMsP95: 20000
+    costUsdPerCase: 0.01
+  gate: true
+  report:
+    formats: [json, junit, markdown]
