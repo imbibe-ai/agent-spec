@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-REF_KINDS = ("agent", "tool", "mcp", "skill", "workflow", "prompt", "model", "pipeline")
+REF_KINDS = ("agent", "tool", "mcp", "skill", "workflow", "prompt", "model", "pipeline", "policy")
 
 _NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 _PATTERNS = {
@@ -16,6 +16,7 @@ _PATTERNS = {
     "prompt": re.compile(rf"^prompt:(?P<name>{_NAME})(?:@(?P<version>[0-9A-Za-z.+-]+))?$"),
     "model": re.compile(rf"^model:(?P<name>{_NAME})$"),
     "pipeline": re.compile(rf"^pipeline:(?P<name>{_NAME})$"),
+    "policy": re.compile(rf"^policy:(?P<name>{_NAME})$"),
 }
 
 

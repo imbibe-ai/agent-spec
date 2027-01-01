@@ -108,6 +108,7 @@ def test_every_code_has_a_test():
         "AS010",  # test_loader.test_missing_manifest
         "AS011", "AS012", "AS220", "AS700", "AS701", "AS702", "AS703", "AS102", "AS103", "AS104", "AS405", "AS406", "AS600",  # below / test_loader
             "AS223",  # test_limits
+            "AS224", "AS225",  # test_policy
     }
     assert set(CODES) <= tested, sorted(set(CODES) - tested)
 

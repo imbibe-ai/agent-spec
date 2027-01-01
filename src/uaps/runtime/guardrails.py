@@ -56,7 +56,9 @@ BUILTIN: dict[str, Callable[[Any], tuple[bool, Any]]] = {
 
 def apply(bundle: ProjectBundle, agent: Loaded[Agent], stage: str, value: Any, run: AgentRun) -> Any:
     """Run the agent's guardrails for one stage. Returns the (possibly redacted) value or raises GuardrailBlocked."""
-    for g in agent.doc.spec.guardrails:
+    from ..policy import effective_guardrails
+
+    for g in effective_guardrails(bundle, agent.doc):
         if g.stage != stage:
             continue
         check = BUILTIN.get(g.name)

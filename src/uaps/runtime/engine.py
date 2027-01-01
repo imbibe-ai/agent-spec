@@ -9,6 +9,7 @@ here, so every target behaves the same. The LangGraph target also reuses
 from __future__ import annotations
 
 import asyncio
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Protocol
 
@@ -19,7 +20,8 @@ from ..models import Agent, Workflow
 from ..models.workflow import Step
 from ..policy import stricter
 from ..refs import Ref, try_parse
-from . import agent_io, guardrails
+from ..policy import effective_permissions
+from . import agent_io, guardrails, memory
 from .context import (
     AgentRun, ApprovalDecision, ApprovalHandler, ApprovalRequest, RunError, RunTrace, UnsupportedFeature, deny_all,
 )
@@ -62,6 +64,9 @@ class Engine:
         environment: str | None = None,
         remote_agent: RemoteAgentClient | None = None,
         native_handoffs: bool = False,
+        memory_store: Any = None,
+        user_id: str = "default",
+        session_id: str | None = None,
     ):
         self.bundle = bundle
         self.executor = executor
@@ -70,6 +75,9 @@ class Engine:
         self.environment = environment
         self.remote_agent = remote_agent
         self.native_handoffs = native_handoffs
+        self._memory_store = memory_store
+        self.user_id = user_id
+        self.session_id = session_id or uuid.uuid4().hex[:12]
         self.trace = RunTrace()
         self.mcp: McpPool | None = None
         self.loop: asyncio.AbstractEventLoop | None = None
@@ -123,9 +131,17 @@ class Engine:
     # ------------------------------------------------------------ agents
     def tools_for(self, agent: Loaded[Agent], run: AgentRun) -> list[PortableTool]:
         tools = agent_tools(self.bundle, agent, overrides=self.overrides, mcp=self.mcp)
+        if memory.enabled(agent):
+            tools += memory.memory_tools(agent, self.memory_store, memory.scope_key(agent, self.user_id, self.session_id))
         if not self.native_handoffs:
             tools += self.handoff_tools(agent, run)
         return tools
+
+    @property
+    def memory_store(self) -> Any:
+        if self._memory_store is None:
+            self._memory_store = memory.FileMemoryStore(self.bundle.root / ".uaps" / "memory")
+        return self._memory_store
 
     def handoff_tools(self, agent: Loaded[Agent], run: AgentRun) -> list[PortableTool]:
         """Emulated handoffs: one ``transfer_to_<agent>`` tool per target; the target's answer becomes the caller's."""
@@ -152,7 +168,7 @@ class Engine:
         return out
 
     def new_run(self, agent: Loaded[Agent], input: Any) -> AgentRun:
-        limits = agent.doc.spec.permissions.limits
+        limits = effective_permissions(self.bundle, agent.doc).limits
         return AgentRun(agent=agent.name, input=input, trace=self.trace, approvals=self.approvals,
                         max_tool_calls=limits.max_tool_calls if limits else None,
                         max_tokens=limits.max_tokens_per_run if limits else None)
@@ -167,7 +183,7 @@ class Engine:
         self.trace.add("agent.start", name, input=input, run=run.run_id)
         input = guardrails.apply(self.bundle, agent, "input", input, run)
         tools = self.tools_for(agent, run)
-        limits = agent.doc.spec.permissions.limits
+        limits = effective_permissions(self.bundle, agent.doc).limits
         timeout = limits.timeout_seconds if limits and limits.timeout_seconds else None
         coro = self.executor.run_agent(self, agent, agent_io.input_message(input), tools, run)
         try:
@@ -263,6 +279,28 @@ class Engine:
         output = self.workflow_output(lw, ctx)
         self.trace.add("workflow.end", name, output=output)
         return output, ctx["steps"], ctx["state"]
+
+    async def graph_step(self, lw: Loaded[Workflow], step: Step, ctx: dict[str, Any]) -> None:
+        """One step for a framework graph (ADK Workflow, CrewAI Flow) that schedules steps by ``needs``.
+
+        Applies skip-dependents after a rejected human step, then runs the step
+        and merges its result into the shared ``ctx``.
+        """
+        by_id = {s.id: s for s in lw.doc.spec.steps}
+        for n in step.needs:
+            up = ctx["steps"].get(n, {})
+            src = by_id.get(n)
+            if up.get("cascade") or (up.get("status") == "rejected" and src is not None and src.human and src.human.on_reject == "skip-dependents"):
+                ctx["steps"][step.id] = {"output": None, "status": "skipped", "cascade": True}
+                return
+        self.apply_update(ctx, await self.execute_step(lw, step, ctx))
+
+    def finish_graph_workflow(self, lw: Loaded[Workflow], ctx: dict[str, Any]) -> tuple[Any, dict[str, Any], dict[str, Any]]:
+        steps = {k: {kk: vv for kk, vv in v.items() if kk != "cascade"} for k, v in ctx["steps"].items()}
+        view = {"workflow": ctx["workflow"], "steps": steps, "state": ctx["state"], "loop": {}}
+        output = self.workflow_output(lw, view)
+        self.trace.add("workflow.end", lw.name, output=output)
+        return output, steps, ctx["state"]
 
     @staticmethod
     def apply_update(ctx: dict[str, Any], update: dict[str, Any]) -> None:

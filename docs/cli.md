@@ -10,6 +10,8 @@
 | `uaps add-skill NAME [--description TEXT] [--agent A]` | `skills/NAME/SKILL.md` in the Agent Skills format. `--agent` binds it. |
 | `uaps add-workflow NAME [--agents a,b,c] [--approval]` | A workflow that runs the agents in order, each passing `answer` to the next as `message`, optionally with a human approval before the last. |
 | `uaps add-eval NAME --target REF [--covers REQ-001,…]` | `evals/NAME/eval.yaml` and `datasets/cases.jsonl`. |
+| `uaps add-policy NAME [--agent A] [--all]` | `policies/NAME.yaml` with starter rules, applied to one agent or (`--all`) every agent. See [policies.md](policies.md). |
+| `uaps speckit export [DIR]` | Write the UAPS extension for GitHub Spec Kit (Evaluate and Release commands). See [lifecycle.md](lifecycle.md#using-spec-kit). |
 | `uaps new-spec "TITLE"` | `specs/NNN-slug/` with spec, clarify, plan, tasks and release templates and fresh requirement ids. |
 | `uaps validate [PATH] [--format text\|json] [--strict] [-q]` | All validation passes. Exit code 1 on errors (or warnings with `--strict`), 2 when no project is found. |
 | `uaps status` | Where each feature stands in the lifecycle, and which requirements no eval suite covers yet. |

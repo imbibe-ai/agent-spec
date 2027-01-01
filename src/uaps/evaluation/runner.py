@@ -21,7 +21,7 @@ from ..runtime.context import ApprovalHandler, RunError, deny_all
 from ..runtime.testing import Script
 from ..runtime.tools import OverrideMap
 from ..validator import load_dataset
-from .metrics import CaseRun, Score, as_text, resolve, runner_plugins
+from .metrics import CaseRun, MetricSkipped, Score, as_text, resolve, runner_plugins
 
 JUDGE_SCHEMA = {
     "type": "object",
@@ -201,11 +201,22 @@ class Evaluator:
                 mr.skipped = f"the {m.runner} runner is not installed" if m.runner != "builtin" else f"unknown built-in metric {m.metric}"
                 result.metrics.append(mr)
                 continue
-            for c in result.cases:
-                if c.error:
-                    mr.scores.append(Score(0.0, False, c.error, label="error"))
-                else:
-                    mr.scores.append(await fn(m, c, ctx))
+            batch = getattr(fn, "batch", None)  # plugins that score every case at once (promptfoo runs one process per metric)
+            ok = [c for c in result.cases if not c.error]
+            try:
+                batch_scores = iter(await batch(m, ok, ctx)) if batch is not None and ok else iter(())
+                for c in result.cases:
+                    if c.error:
+                        mr.scores.append(Score(0.0, False, c.error, label="error"))
+                    elif batch is not None:
+                        mr.scores.append(next(batch_scores))
+                    else:
+                        mr.scores.append(await fn(m, c, ctx))
+            except MetricSkipped as e:
+                mr.scores = []
+                mr.skipped = str(e)
+                result.metrics.append(mr)
+                continue
             self._apply_threshold(m, mr, result, s.repetitions)
             if base is not None and s.regression and s.regression.max_drop is not None:
                 prev = next((x for x in base.get("metrics", []) if x.get("name") == m.name and x.get("mean") is not None), None)

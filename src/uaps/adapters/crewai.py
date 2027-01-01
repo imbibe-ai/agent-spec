@@ -10,13 +10,16 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 from collections import deque
 from typing import Any, Optional
 
 from ..loader import Loaded, ProjectBundle
 from ..models import Agent
+from ..models.workflow import Step
+from ..policy import effective_permissions
 from ..runtime import agent_io
-from ..runtime.context import AgentRun
+from ..runtime.context import AgentRun, RunError
 from ..runtime.engine import Engine
 from ..runtime.env import litellm_name, resolve_model, secret
 from ..runtime.testing import Call, Final, Script, Transfer
@@ -33,14 +36,15 @@ SUPPORT = {
     "agent.instructions": S.NATIVE, "agent.model": S.NATIVE, "agent.tools.native": S.NATIVE, "agent.tools.mcp": S.NATIVE,
     "agent.structured-output": S.EMULATED, "agent.handoffs": S.EMULATED, "agent.skills": S.EMULATED,
     "agent.guardrails": S.EMULATED, "tool.approval": S.EMULATED, "tool.http": S.EMULATED,
-    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED,
+    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED, "agent.memory.long-term": S.EMULATED,
     "permissions.network": S.NOT_ENFORCED, "permissions.filesystem": S.NOT_ENFORCED,
     "agent.strategy.plan-and-execute": S.EMULATED,
-    "workflow.sequential": S.EMULATED, "workflow.parallel": S.EMULATED, "workflow.conditional": S.EMULATED,
-    "workflow.loop": S.EMULATED, "workflow.human": S.EMULATED, "workflow.subworkflow": S.EMULATED,
+    "workflow.sequential": S.NATIVE, "workflow.parallel": S.NATIVE, "workflow.conditional": S.EMULATED,
+    "workflow.loop": S.EMULATED, "workflow.human": S.EMULATED, "workflow.subworkflow": S.NATIVE,
     "workflow.tool-step": S.EMULATED, "workflow.error-policy": S.EMULATED,
 }
 NOTES = {
+    "agent.memory.long-term": "remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)",
     "agent.instructions": "the role is CrewAI's role, the goal (or role) its goal, and the instructions its backstory",
     "agent.structured-output": "the task asks for JSON matching the output schema and the runtime validates it; output_pydantic is not used because it needs a Python model",
     "agent.handoffs": "emulated as a transfer_to_<agent> tool with result_as_answer; CrewAI delegation (allow_delegation) needs every agent in one crew",
@@ -53,7 +57,11 @@ NOTES = {
     "permissions.network": "HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and CrewAI itself are not sandboxed",
     "permissions.filesystem": "CrewAI has no filesystem sandbox",
     "agent.strategy.plan-and-execute": "treated as tool-loop; CrewAI planning is not turned on",
-    "workflow.sequential": "workflows run in the UAPS reference runtime; each agent step is one single-task crew",
+    "workflow.sequential": "compiled to a CrewAI Flow: @start for steps without needs, @listen(and_(...)) for the rest; each agent step is one single-task crew",
+    "workflow.subworkflow": "the step runs the other workflow as its own Flow",
+    "workflow.conditional": "evaluated inside the step's Flow method; a skipped step still completes, so listeners behave the same",
+    "workflow.loop": "repeated inside the step's Flow method",
+    "workflow.error-policy": "retry and continue are handled inside the step's Flow method; a failed step stops the Flow's remaining steps",
     "workflow.human": "human steps call the approval handler you pass to run()",
 }
 
@@ -151,7 +159,7 @@ class CrewAIExecutor:
 
         loop = asyncio.get_running_loop()
         spec = agent.doc.spec
-        limits = spec.permissions.limits
+        limits = effective_permissions(self.bundle, agent.doc).limits
         crew_agent = CrewAgent(
             role=spec.role, goal=spec.goal or spec.role,
             backstory=agent_io.system_instructions(self.bundle, agent, json_output=True),
@@ -169,6 +177,59 @@ class CrewAIExecutor:
         return out.raw
 
 
+class CrewAIEngine(Engine):
+    """Runs workflows as native CrewAI Flows: one method per step, @start for roots, @listen(and_(...)) for needs."""
+
+    async def run_workflow(self, name: str, input: Any) -> tuple[Any, dict[str, Any], dict[str, Any]]:
+        from crewai.flow.flow import Flow, and_, listen, start
+
+        lw = self.bundle.workflows.get(name)
+        if lw is None:
+            raise RunError(f"workflow {name!r} not found")
+        spec = lw.doc.spec
+        wf_ctx = self.new_context(input)
+        self.trace.add("workflow.start", name, input=input)
+        errors: list[BaseException] = []
+        method = {s.id: "s_" + re.sub(r"\W", "_", s.id) for s in spec.steps}
+        engine = self
+
+        def make(step: Step) -> Any:
+            async def run_step(self: Any, *args: Any) -> str:
+                if errors:  # an earlier step failed; Flows keep going, UAPS stops
+                    return step.id
+                try:
+                    await engine.graph_step(lw, step, wf_ctx)
+                except BaseException as e:
+                    errors.append(e)
+                    raise
+                return step.id
+
+            run_step.__name__ = method[step.id]
+            if not step.needs:
+                return start()(run_step)
+            needs = [method[n] for n in step.needs]
+            return listen(needs[0] if len(needs) == 1 else and_(*needs))(run_step)
+
+        flow_cls = type("UapsFlow_" + re.sub(r"\W", "_", name), (Flow,), {method[s.id]: make(s) for s in spec.steps})
+        flow = flow_cls(suppress_flow_events=True)
+
+        async def drive() -> None:
+            try:
+                await flow.kickoff_async()
+            except BaseException:
+                if not errors:
+                    raise
+            if errors:
+                raise errors[0]
+
+        t = spec.timeout_seconds
+        try:
+            await (asyncio.wait_for(drive(), t) if t else drive())
+        except asyncio.TimeoutError as e:
+            raise RunError(f"workflow {name!r} did not finish within {t}s") from e
+        return self.finish_graph_workflow(lw, wf_ctx)
+
+
 class CrewAIAdapter(Adapter):
     name = "crewai"
     title = "CrewAI"
@@ -180,3 +241,10 @@ class CrewAIAdapter(Adapter):
 
     def executor(self, bundle: ProjectBundle, *, script: Script | None = None, environment: str | None = None) -> CrewAIExecutor:
         return CrewAIExecutor(bundle, script, environment)
+
+    def engine(self, bundle: ProjectBundle, *, script: Script | None = None, approvals: Any = None, tool_overrides: Any = None,
+               environment: str | None = None, **kw: Any) -> Engine:
+        from ..runtime.context import deny_all
+
+        return CrewAIEngine(bundle, self.executor(bundle, script=script, environment=environment), approvals=approvals or deny_all,
+                            tool_overrides=tool_overrides, environment=environment, native_handoffs=self.native_handoffs, **kw)

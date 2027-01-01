@@ -34,6 +34,10 @@ class CaseRun:
     repetition: int = 1
 
 
+class MetricSkipped(Exception):
+    """Raised by a metric that cannot run in this evaluation (for example a model-graded metric in an offline run)."""
+
+
 @dataclass
 class Score:
     score: float

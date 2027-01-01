@@ -115,47 +115,14 @@ properties:
       input:  { $ref: "common.schema.yaml#/$defs/jsonSchema" }
       output: { $ref: "common.schema.yaml#/$defs/jsonSchema" }
 
-      permissions:
-        description: >
-          Declared trust boundary. Adapters enforce what the target allows and
-          the build report lists anything they could not enforce.
-        type: object
-        additionalProperties: false
-        properties:
-          network:
-            type: object
-            additionalProperties: false
-            properties:
-              allow: { type: array, items: { type: string }, description: "Hostnames; empty means no outbound network beyond model and MCP endpoints." }
-          filesystem:
-            type: object
-            additionalProperties: false
-            properties:
-              read:  { type: array, items: { type: string } }
-              write: { type: array, items: { type: string } }
-          requireApprovalFor:
-            description: Side-effect classes that always need a human yes for this agent.
-            type: array
-            items: { enum: [read, write, external] }
-            default: [write, external]
-          limits:
-            type: object
-            additionalProperties: false
-            properties:
-              maxToolCalls: { type: integer, minimum: 1 }
-              maxTokensPerRun: { type: integer, minimum: 1 }
-              timeoutSeconds: { type: number, minimum: 0 }
+      permissions: { $ref: "common.schema.yaml#/$defs/permissions" }
 
-      guardrails:
+      guardrails: { $ref: "common.schema.yaml#/$defs/guardrails" }
+
+      policies:
+        description: Policies (policies/<name>.yaml) applied to this agent on top of the manifest's. The strictest rule wins.
         type: array
-        items:
-          type: object
-          required: [name, stage]
-          additionalProperties: false
-          properties:
-            name: { type: string, description: "Built-in guardrail or a tool ref that returns allow/deny." }
-            stage: { enum: [input, output, tool-call] }
-            onFail: { enum: [block, warn, redact], default: block }
+        items: { $ref: "common.schema.yaml#/$defs/policyRef" }
 
       a2a:
         description: Publish this agent over A2A. The build emits an Agent Card from these fields.

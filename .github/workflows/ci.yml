@@ -74,3 +74,17 @@ jobs:
       - run: uv sync --locked --extra ${{ matrix.extra }}
       - run: uv run --locked pytest -rs
       - run: uv run --locked uaps conformance --target ${{ matrix.extra }}
+
+  plugins:
+    name: runner plugins (promptfoo, ragas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -e ".[dev,ragas]"
+      - run: pytest tests/test_runner_plugins.py -rs

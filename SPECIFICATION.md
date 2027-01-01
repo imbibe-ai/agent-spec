@@ -27,7 +27,7 @@ Every UAPS document is a YAML (or JSON) mapping with four keys:
 
 ```yaml
 apiVersion: uaps.imbibe.ai/v1alpha1   # MUST be exactly this for v1alpha1
-kind: Agent                                # Project | Agent | Tool | Workflow | EvalSuite
+kind: Agent                                # Project | Agent | Tool | Workflow | EvalSuite | Policy
 metadata:
   name: researcher                         # see 2.2
   version: 0.1.0                           # optional, SemVer 2.0
@@ -44,6 +44,7 @@ spec: {}                                   # kind-specific, see the schema for t
 | `Tool` | [tool.schema.yaml](schemas/v1alpha1/tool.schema.yaml) | `tools/<name>.yaml` |
 | `Workflow` | [workflow.schema.yaml](schemas/v1alpha1/workflow.schema.yaml) | `workflows/<name>.yaml` |
 | `EvalSuite` | [eval-suite.schema.yaml](schemas/v1alpha1/eval-suite.schema.yaml) | `evals/<name>/eval.yaml` |
+| `Policy` | [policy.schema.yaml](schemas/v1alpha1/policy.schema.yaml) | `policies/<name>.yaml` |
 | Skill (not a kind) | [skill-frontmatter.schema.yaml](schemas/v1alpha1/skill-frontmatter.schema.yaml), a mirror of agentskills.io | `skills/<name>/SKILL.md` |
 
 ### 2.2 Names
@@ -59,7 +60,7 @@ Keys that start with `x-` are target-specific extensions (`x-langgraph`, `x-open
 ## 3. Project layout and discovery
 
 1. The project root is the folder that holds `agent-project.yaml`. It is the only required file and MUST contain exactly one document of kind `Project`.
-2. The loader reads every `*.yaml` and `*.yml` file under the component paths (`spec.paths.agents`, `tools`, `workflows`, `evals`; defaults `agents`, `tools`, `workflows`, `evals`). A file whose `apiVersion` is in the `uaps.imbibe.ai` group is indexed by `kind` and `metadata.name`; other YAML files (datasets, configuration for other tools) are ignored.
+2. The loader reads every `*.yaml` and `*.yml` file under the component paths (`spec.paths.agents`, `tools`, `workflows`, `evals`, `policies`; defaults `agents`, `tools`, `workflows`, `evals`, `policies`). A file whose `apiVersion` is in the `uaps.imbibe.ai` group is indexed by `kind` and `metadata.name`; other YAML files (datasets, configuration for other tools) are ignored.
 3. An UAPS document outside those paths is reported (AS104) and ignored, except under `spec.paths.build`.
 4. Skills are the subfolders of `spec.paths.skills` (default `skills`) that contain a `SKILL.md`, plus the manifest's `spec.skills` entries. A manifest entry with a `path` source is loaded and checked like a local skill. A `git` source MUST pin a full 40-character commit; it is not fetched by validation.
 5. Prompts are files under `spec.paths.prompts` (default `prompts`) with one of the suffixes `.md`, `.prompt` (Dotprompt), `.prompty`, `.txt`, `.jinja`, `.j2`. A prompt's name is its `name` frontmatter key or the file stem; its version is its `version` frontmatter key. All other frontmatter belongs to the prompt format and is passed through.
@@ -97,6 +98,7 @@ Documents refer to each other with typed strings. The schema checks their shape;
 | `prompt:<name>[@<version>]` | a prompt file; with a version, its frontmatter `version` MUST match | `prompt:summarize@1.2.0` |
 | `model:<alias>` | a profile under the manifest's `spec.models` | `model:default` |
 | `pipeline:<name>` | reserved for the Pipeline kind (not in v1alpha1) | `pipeline:papers-index` |
+| `policy:<name>` | a `Policy` | `policy:house-rules` |
 | `secret:<NAME>` | a secret supplied by the environment at run time | `secret:OPENAI_API_KEY` |
 | `REQ-nnn` | a requirement id mentioned in a file under `spec.lifecycle.specs` | `REQ-001` |
 
@@ -134,6 +136,21 @@ Build targets MUST enforce the effective rule or fail the build. They MUST list 
 - `limits.maxToolCalls`: the call that passes the limit stops the run with `LimitExceeded`.
 - `limits.maxTokensPerRun`: input plus output tokens, summed over every model call in the agent's run. A target SHOULD check after each model call and stop the run with `LimitExceeded` as soon as the total passes the limit; a target that only learns usage at the end of the run MUST fail the run then, and say so in its portability notes.
 - `network.allow`: when the agent sets it, a native HTTP tool (`implementation.http`) whose host is not allowed MUST be refused with the error code `NETWORK_DENIED`, without sending the request. Entries are host names, `*.example.com` for a domain and its subdomains, or `*` for any host. The validator warns when a bound HTTP tool's host is not allowed (AS223). Model endpoints and MCP servers declared in the manifest are not subject to this list, and Python tools are not sandboxed.
+
+### 5.4 Policies
+
+A `Policy` is a reusable set of rules. The manifest's `spec.policies` apply to every agent; an agent's `spec.policies` add more. Policies only tighten. For each rule the strictest of the agent and every applicable policy wins:
+
+| Rule | Combination |
+|---|---|
+| `permissions.requireApprovalFor` | union |
+| `permissions.limits.*` | the smallest value set anywhere |
+| `permissions.network.allow`, `filesystem.read`, `filesystem.write` | intersection of the lists that are set (`*` allows anything) |
+| `guardrails` | the agent's, then each policy's, without duplicates |
+| `tools.deny` | an agent MUST NOT bind a denied tool; `mcp:<server>/*` denies a whole server (AS225) |
+| `tools.maxSideEffects` | an agent MUST NOT bind a tool whose side-effect class is higher (`none` < `read` < `write` < `external`) (AS225) |
+
+Effective approvals (§5.2) use the combined `requireApprovalFor`. A run that would bind a forbidden tool MUST fail before the model is called. An unknown policy reference is an error (AS224).
 
 ## 6. Workflows
 
@@ -194,7 +211,12 @@ Metrics are named `<runner>/<metric>`. The built-in runner provides:
 | `builtin/llm-judge` | the `judge` model scores the output from 0 to 1 against `params.rubric`, at or above `params.passScore` (default `threshold.min`, else 0.5) | `rubric`, `passScore` |
 | `builtin/tool-called` | the run called every tool in `params.tools` | `tools`, `forbid` |
 
-A metric passes its `threshold` when the mean score is within `min`/`max` and the share of passing cases is at least `passRate`; with no threshold every case must pass. With `repetitions: k` a case passes only if all k runs pass. A run that fails with an error scores 0. A metric whose runner is not installed is skipped and MUST NOT count as passed. `budgets` fail the suite when the p95 latency or the mean tokens or cost per case exceed them. Cost is computed from an optional `x-pricing: {inputPerMTok, outputPerMTok}` extension on the model profile. `regression.maxDrop` fails a metric whose mean drops by more than that amount against the baseline results file. A suite with `gate: true` fails `uaps evaluate`.
+A metric passes its `threshold` when the mean score is within `min`/`max` and the share of passing cases is at least `passRate`; with no threshold every case must pass. With `repetitions: k` a case passes only if all k runs pass. A run that fails with an error scores 0. A metric whose runner is not installed is skipped and MUST NOT count as passed; so is a plugin metric that needs a real model when the run is scripted (offline). `budgets` fail the suite when the p95 latency or the mean tokens or cost per case exceed them. Cost is computed from an optional `x-pricing: {inputPerMTok, outputPerMTok}` extension on the model profile. `regression.maxDrop` fails a metric whose mean drops by more than that amount against the baseline results file. A suite with `gate: true` fails `uaps evaluate`.
+
+Two runner plugins ship with the reference implementation:
+
+- `promptfoo/<assertion>` grades each case's recorded output with a promptfoo assertion of that type (`icontains`, `contains-any`, `is-json`, `javascript`, `similar`, `llm-rubric`, …). `params` become the assertion's fields; a `value` of `$expected` is replaced by the case's expected value. promptfoo never calls the target.
+- `ragas/<metric>` computes a RAGAS metric (`faithfulness`, `answer-relevancy`, `context-precision`, `context-recall`, `factual-correctness`, `response-groundedness`, `exact-match`, `bleu`, `rouge`, …) from the case's question (`params.question`), the output (`params.path`), the results of the tools in `params.contextsFrom` as retrieved contexts, and `expected` as the reference (`params.reference`). A case passes at `params.passScore` (default 0.7). Metrics that need a model use the metric's `judge`.
 
 Results SHOULD be reported with the OpenTelemetry `gen_ai.evaluation.*` attribute names (`gen_ai.evaluation.name`, `gen_ai.evaluation.score.value`, `gen_ai.evaluation.score.label`, `gen_ai.evaluation.explanation`).
 
@@ -209,6 +231,10 @@ Results SHOULD be reported with the OpenTelemetry `gen_ai.evaluation.*` attribut
 5. MUST read only its own `x-<target>` extensions.
 
 The portable feature set and each target's support are listed in [docs/portability.md](docs/portability.md).
+
+### 8.1 Long-term memory
+
+An agent with `memory.longTerm.enabled: true` MUST be given two tools: `remember` (`{text}`: save one fact) and `recall` (`{query, k}`: return up to `k` saved facts, most relevant first). `scope` decides who shares facts: `agent` (default; this agent, every user), `user` (this agent and user), `session` (one run of the application) or `global` (every agent). Facts older than `retentionDays` MUST NOT be returned. Where facts are stored is a runtime choice; the reference runtime keeps one JSON Lines file per scope under `.uaps/memory/`.
 
 ## 9. Validation rules
 
@@ -247,6 +273,8 @@ A conforming validator MUST report every rule below with its code. **Errors** ma
 | `AS221` | warning | MCP tool has no declared side-effect class; treated as external |
 | `AS222` | warning | toolPolicies names a tool that allowTools does not list |
 | `AS223` | warning | HTTP tool's host is not in the agent's permissions.network.allow |
+| `AS224` | error | Policy not found |
+| `AS225` | error | A policy forbids binding this tool |
 | `AS300` | error | Duplicate step id |
 | `AS301` | error | Step needs an unknown step |
 | `AS302` | error | Step dependencies form a cycle |

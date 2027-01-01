@@ -1,0 +1,16 @@
+apiVersion: uaps.imbibe.ai/v1alpha1
+kind: Agent
+metadata:
+  name: keeper
+spec:
+  role: Remember what the user tells you.
+  instructions:
+    text: Use your memory tools, then answer with a JSON object.
+  model: model:default
+  memory:
+    longTerm: { enabled: true, scope: user }
+  output:
+    type: object
+    required: [answer]
+    properties:
+      answer: { type: string }

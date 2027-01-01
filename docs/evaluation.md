@@ -22,7 +22,35 @@ Exit code 1 means a suite with `gate: true` failed.
 
 Built-in metrics are listed in [SPECIFICATION.md §7](../SPECIFICATION.md#7-evaluation). `builtin/llm-judge` runs a judge agent on the same build target with the metric's `judge` model and `params.rubric`; it scores 0–1, and a run passes when the score reaches `params.passScore` (default: `threshold.min`, else 0.5). In a fixtures file, script the judge as the agent `eval-judge-<metric name>`.
 
-Other runners (`ragas/…`, `deepeval/…`, `promptfoo/…`, `inspect/…`, `openai-evals/…`) are plugins registered under the `uaps.runners` entry-point group. A metric whose runner is not installed is reported as **skipped**, never as passed; the validator warns about it (AS404).
+### promptfoo and RAGAS
+
+Two runner plugins ship with UAPS.
+
+**promptfoo** (needs Node.js; runs `npx -y promptfoo@0` unless `UAPS_PROMPTFOO` names another command). The metric name is any promptfoo assertion type, and `params` are the assertion's fields. UAPS runs the target and hands promptfoo the outputs through its `echo` provider, one promptfoo run per metric:
+
+```yaml
+- name: mentions-paris
+  category: correctness
+  metric: promptfoo/icontains-any
+  params: { value: $expected, path: answer }   # $expected: the case's expected value
+- name: helpful
+  category: quality
+  metric: promptfoo/llm-rubric
+  params: { value: "Answers the question in one paragraph", provider: "openai:chat:<model>" }
+```
+
+**RAGAS** (`uv add 'uaps[ragas]'`, RAGAS 0.4 or later). Each case becomes a RAGAS sample: the input's question, the output, the results of the tools in `contextsFrom` as retrieved contexts, and `expected` as the reference. Model-graded metrics use the metric's `judge`:
+
+```yaml
+- name: faithful
+  category: grounding
+  metric: ragas/faithfulness
+  judge: model:judge
+  params: { question: question, path: answer, contextsFrom: [tool:search-docs], passScore: 0.8 }
+  threshold: { min: 0.8 }
+```
+
+Other runners (`deepeval/…`, `inspect/…`, `openai-evals/…`) can be added as plugins registered under the `uaps.runners` entry-point group: an object whose `metrics()` maps names to async functions `(metric, case, context) -> Score`; a function may also have a `batch(metric, cases, context)` attribute to score every case at once. A metric whose runner is not installed (no Node.js for promptfoo, no `ragas` package) is reported as **skipped**, never as passed; the validator warns about it (AS404). Model-graded RAGAS metrics are also skipped in offline runs with `--fixtures`, because a scripted model cannot grade.
 
 ## Thresholds, repetitions, budgets and regressions
 

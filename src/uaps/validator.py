@@ -29,7 +29,7 @@ from .diagnostics import DiagnosticList, Severity
 from .graph import ancestors, find_cycle
 from .loader import Loaded, ProjectBundle, load_project
 from .models import Agent, EvalSuite, Tool, Workflow
-from .policy import APPROVAL_ORDER
+from .policy import APPROVAL_ORDER, effective_permissions, policy_denial, resolve_tool
 from .refs import Ref, try_parse
 
 BUILTIN_METRICS = {"exact-match", "contains", "regex", "json-schema", "llm-judge", "tool-called"}
@@ -106,6 +106,10 @@ class _Checker:
 
     # ------------------------------------------------------------ manifest
     def check_manifest(self) -> None:
+        for i, pr in enumerate(self.spec.policies):
+            r = try_parse(pr)
+            if r is None or r.name not in self.b.policies:
+                self.d.error("AS224", f"policy {pr!r} not found under {self.spec.paths.policies}/", self.mpath, f"spec/policies/{i}")
         ep = self.spec.entrypoint
         if ep and self.b.resolve(ep) is None:
             self.d.error("AS213", f"entrypoint {ep} does not resolve", self.mpath, "spec/entrypoint")
@@ -172,7 +176,7 @@ class _Checker:
             binding = la.doc.spec.tool_bindings()[i]
             if not self._tool_ref(binding.ref, f, loc + ("/ref" if not isinstance(t, str) else "")):
                 continue
-            net = a.permissions.network
+            net = effective_permissions(self.b, la.doc).network
             rb = Ref.parse(binding.ref)
             if net is not None and rb.kind == "tool" and rb.name in self.b.tools:
                 impl = self.b.tools[rb.name].doc.spec.implementation
@@ -184,6 +188,11 @@ class _Checker:
                     host = urllib.parse.urlsplit(impl.http.url.split("{")[0] if "://{" in impl.http.url else impl.http.url).hostname or ""  # type: ignore[union-attr]
                     if host and not host_allowed(host, list(net.allow)):
                         self.d.warning("AS223", f"tool {rb.name!r} calls {host}, which agent {la.name!r} does not allow in permissions.network.allow; calls will fail with NETWORK_DENIED", f, loc)
+            rt_ = resolve_tool(self.b, la.doc, binding)
+            if rt_ is not None:
+                denied = policy_denial(self.b, la.doc, binding.ref, rt_.side_effects)
+                if denied:
+                    self.d.error("AS225", f"agent {la.name!r} binds {binding.ref}, but {denied}", f, loc)
             if binding.approval:
                 r = Ref.parse(binding.ref)
                 own = "never"
@@ -194,6 +203,11 @@ class _Checker:
                     own = pol.approval or "never" if pol else "never"
                 if APPROVAL_ORDER[binding.approval] < APPROVAL_ORDER[own]:
                     self.d.error("AS220", f"approval {binding.approval!r} is looser than the tool's own {own!r}; bindings can only make approval stricter", f, loc + "/approval")
+
+        for i, pr in enumerate(a.policies):
+            r = try_parse(pr)
+            if r is None or r.name not in self.b.policies:
+                self.d.error("AS224", f"policy {pr!r} not found under {self.spec.paths.policies}/", f, f"spec/policies/{i}")
 
         for i, s in enumerate(a.skills):
             r = try_parse(s)

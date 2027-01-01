@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from ..diagnostics import DiagnosticList
 from ..graph import CycleError, levels
 from ..loader import ProjectBundle
-from ..policy import resolved_tools
+from ..policy import resolved_tools, effective_guardrails, effective_permissions
 
 if TYPE_CHECKING:
     from .base import Adapter
@@ -33,7 +33,7 @@ def features_used(bundle: ProjectBundle) -> dict[str, list[Use]]:
             add("agent.handoffs" if isinstance(h, str) else "agent.a2a-handoff", p, f"spec/handoffs/{i}")
         if a.skills:
             add("agent.skills", p, "spec/skills")
-        if a.guardrails:
+        if effective_guardrails(bundle, la.doc):
             add("agent.guardrails", p, "spec/guardrails")
         if a.memory and a.memory.long_term and a.memory.long_term.enabled:
             add("agent.memory.long-term", p, "spec/memory/longTerm")
@@ -43,7 +43,7 @@ def features_used(bundle: ProjectBundle) -> dict[str, list[Use]]:
             add("agent.a2a-expose", p, "spec/a2a")
         if a.strategy == "plan-and-execute":
             add("agent.strategy.plan-and-execute", p, "spec/strategy")
-        perms = a.permissions
+        perms = effective_permissions(bundle, la.doc)
         if perms.limits:
             if perms.limits.max_tool_calls:
                 add("limits.max-tool-calls", p, "spec/permissions/limits/maxToolCalls")

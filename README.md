@@ -164,7 +164,7 @@ print(bundle.agents["researcher"].doc.spec.role)
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the reference implementation is built |
 | [ROADMAP.md](ROADMAP.md) | MVP scope and phases |
 | [docs/getting-started.md](docs/getting-started.md) | A ten-minute walkthrough |
-| [docs/portability.md](docs/portability.md) · [docs/evaluation.md](docs/evaluation.md) · [docs/conformance.md](docs/conformance.md) · [docs/adapters.md](docs/adapters.md) · [docs/cli.md](docs/cli.md) · [docs/lifecycle.md](docs/lifecycle.md) | Guides |
+| [docs/portability.md](docs/portability.md) · [docs/evaluation.md](docs/evaluation.md) · [docs/conformance.md](docs/conformance.md) · [docs/adapters.md](docs/adapters.md) · [docs/cli.md](docs/cli.md) · [docs/lifecycle.md](docs/lifecycle.md) · [docs/policies.md](docs/policies.md) · [docs/live-runs.md](docs/live-runs.md) | Guides |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [GOVERNANCE.md](GOVERNANCE.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md) | Working on the project |
 
 ## Phase 1 research

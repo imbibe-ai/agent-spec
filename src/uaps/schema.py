@@ -24,6 +24,7 @@ KIND_TO_SCHEMA: dict[str, str] = {
     "Tool": "tool.schema.yaml",
     "Workflow": "workflow.schema.yaml",
     "EvalSuite": "eval-suite.schema.yaml",
+    "Policy": "policy.schema.yaml",
 }
 SKILL_FRONTMATTER_SCHEMA = "skill-frontmatter.schema.yaml"
 

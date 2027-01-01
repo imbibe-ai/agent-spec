@@ -125,6 +125,8 @@ CODES: dict[str, str] = {
     "AS221": "MCP tool has no declared side-effect class; treated as external",
     "AS222": "toolPolicies names a tool that allowTools does not list",
     "AS223": "HTTP tool's host is not in the agent's permissions.network.allow",
+    "AS224": "Policy not found",
+    "AS225": "A policy forbids binding this tool",
     # Workflows
     "AS300": "Duplicate step id",
     "AS301": "Step needs an unknown step",

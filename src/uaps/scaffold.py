@@ -502,6 +502,48 @@ def add_eval(root: Path, name: str, *, target_ref: str, covers: list[str] | None
     return ch
 
 
+POLICY_TEMPLATE = """apiVersion: {api}
+kind: Policy
+metadata:
+  name: {name}
+spec:
+  description: {description}
+  permissions:
+    requireApprovalFor: [write, external]
+    limits: {{ maxToolCalls: 20, timeoutSeconds: 300 }}
+  tools:
+    deny: []                    # e.g. mcp:github/delete_repo, or mcp:server/* for a whole server
+    maxSideEffects: external    # none, read, write or external
+  guardrails:
+    - {{ name: builtin/no-secrets, stage: input }}
+"""
+
+
+def add_policy(root: Path, name: str, *, description: str | None = None, agent: str | None = None, project: bool = False,
+               force: bool = False) -> Changes:
+    """Add policies/<name>.yaml and apply it to one agent or, with ``project``, to every agent."""
+    check_name(name, "policy name")
+    ch = Changes()
+    _write(root / "policies" / f"{name}.yaml",
+           POLICY_TEMPLATE.format(api=API_VERSION, name=name, description=_yaml_scalar(description or f"{_title(name)} rules.")), ch, force)
+    if agent:
+        ch.merge(bind(root, agent, "policies", f"policy:{name}"))
+    if project:
+        path = root / "agent-project.yaml"
+        y = _ruamel()
+        doc = y.load(path.read_text(encoding="utf-8"))
+        items = doc["spec"].setdefault("policies", [])
+        if f"policy:{name}" not in items:
+            items.append(f"policy:{name}")
+            import io
+
+            buf = io.StringIO()
+            y.dump(doc, buf)
+            path.write_text(buf.getvalue(), encoding="utf-8")
+            ch.updated.append(path)
+    return ch
+
+
 def _input_key(root: Path, target_ref: str) -> str | None:
     import yaml
 

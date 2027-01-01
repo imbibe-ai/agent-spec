@@ -102,6 +102,11 @@ properties:
               pattern: "^[0-9a-f]{64}$"
               description: Optional content hash of the skill folder, checked on install.
 
+      policies:
+        description: Policies (policies/<name>.yaml) applied to every agent. Agents can add more; the strictest rule wins.
+        type: array
+        items: { $ref: "common.schema.yaml#/$defs/policyRef" }
+
       mcpServers:
         description: MCP servers the app's agents may connect to. Tools are referenced as mcp:<server>/<tool>.
         type: array

@@ -30,6 +30,25 @@ The `AGENTS.md` that `init` writes tells coding agents to follow the constitutio
 
 ## Using Spec Kit
 
+### The UAPS extension
+
+UAPS ships a Spec Kit extension that adds the two stages Spec Kit lacks, Evaluate and Release, as commands after `/speckit.implement`:
+
+```bash
+uaps speckit export uaps-ext                 # writes the extension
+specify extension add --dev ./uaps-ext       # run in your Spec Kit project
+```
+
+| Command | What it does |
+|---|---|
+| `speckit.uaps.validate` | runs `uaps validate` and proposes fixes |
+| `speckit.uaps.evaluate` | checks every requirement of the feature is covered by an eval suite, runs `uaps evaluate` and writes `evaluation.md` |
+| `speckit.uaps.release` | builds the targets, reads the build reports and writes `release.md`; it never publishes or deploys |
+
+An optional `after_implement` hook offers the evaluation right after implementation. Each agent integration names the commands its own way (for example `/speckit-uaps-evaluate` as a Claude Code or Copilot skill).
+
+### Keeping the Spec Kit layout
+
 Teams already on Spec Kit can keep its `.specify/` layout and point the manifest at it:
 
 ```yaml
