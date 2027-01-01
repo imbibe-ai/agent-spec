@@ -1,0 +1,48 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Workflow
+metadata:
+  name: research-pipeline
+  version: 0.1.0
+  description: Research a topic, get a human yes on the paper list, then write a summary.
+spec:
+  input:
+    type: object
+    required: [topic]
+    properties:
+      topic: { type: string }
+  state:
+    papers: { type: array }
+  steps:
+    - id: research
+      type: agent
+      agent: agent:researcher
+      with:
+        topic: ${{ workflow.input.topic }}
+        maxPapers: 5
+      writes:
+        papers: ${{ steps.research.output.papers }}
+      onError: { strategy: retry, maxRetries: 1 }
+
+    - id: approve-papers
+      type: human
+      needs: [research]
+      human:
+        kind: approve
+        prompt: Are these the right papers to summarize?
+        timeoutSeconds: 86400
+        onReject: fail
+
+    - id: write
+      type: agent
+      needs: [approve-papers]
+      agent: agent:writer
+      with:
+        papers: ${{ state.papers }}
+
+  output:
+    schema:
+      type: object
+      properties:
+        summary: { type: string }
+    from:
+      summary: ${{ steps.write.output.summary }}

@@ -1,0 +1,27 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Tool
+metadata:
+  name: citation-formatter
+  version: 0.1.0
+spec:
+  description: Formats paper metadata as an APA-style citation string.
+  implementation:
+    python: src/tools/citations.py:format_citation
+  input:
+    type: object
+    required: [title, authors, year]
+    properties:
+      title: { type: string }
+      authors: { type: array, items: { type: string } }
+      year: { type: integer }
+      venue: { type: string }
+  output:
+    type: object
+    required: [citation]
+    properties:
+      citation: { type: string }
+  sideEffects: none
+  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false }
+  timeoutSeconds: 5
+  errors:
+    - { code: MISSING_FIELD, description: A required metadata field was empty., retryable: false }

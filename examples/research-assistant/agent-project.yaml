@@ -1,0 +1,44 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Project
+metadata:
+  name: research-assistant
+  version: 0.1.0
+  description: Finds and summarizes papers on a topic, with citations.
+spec:
+  agentspec: ">=0.1,<0.2"
+  license: Apache-2.0
+  runtime:
+    python: ">=3.11"
+  entrypoint: workflow:research-pipeline
+
+  models:
+    default:
+      provider: openai
+      model: ${DEFAULT_MODEL}        # keep model ids out of the file; set per environment
+      apiKey: secret:OPENAI_API_KEY
+      parameters:
+        temperature: 0.2
+    judge:
+      provider: anthropic
+      model: ${JUDGE_MODEL}
+      apiKey: secret:ANTHROPIC_API_KEY
+
+  mcpServers:
+    - name: arxiv
+      transport: stdio
+      command: uvx
+      args: [arxiv-mcp-server]      # illustrative server name
+      protocolVersion: "2026-07-28"
+      allowTools: [search_papers, read_paper]
+
+  environments:
+    dev:
+      variables: { DEFAULT_MODEL: "set-me", JUDGE_MODEL: "set-me" }
+      secrets: [secret:OPENAI_API_KEY, secret:ANTHROPIC_API_KEY]
+
+  targets: [langgraph, openai-agents]
+
+  tracing:
+    exporter: console
+    conventions: opentelemetry-genai
+    captureContent: false

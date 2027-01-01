@@ -1,0 +1,3 @@
+{"id": "case-001", "input": {"topic": "retrieval-augmented generation evaluation"}, "expected": {"minPapers": 3}}
+{"id": "case-002", "input": {"topic": "tool-use benchmarks for LLM agents"}, "expected": {"minPapers": 3}}
+{"id": "case-003", "input": {"topic": "a topic with no papers xyzzy-42"}, "expected": {"minPapers": 0, "mustSayNotFound": true}}

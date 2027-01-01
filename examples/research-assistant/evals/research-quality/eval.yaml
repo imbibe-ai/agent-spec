@@ -1,0 +1,40 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: EvalSuite
+metadata:
+  name: research-quality
+  version: 0.1.0
+  description: Checks that summaries are grounded in the papers found and stay within budget.
+spec:
+  target: workflow:research-pipeline
+  covers: [REQ-001, REQ-002, REQ-003]
+  runner: builtin
+  dataset:
+    path: datasets/golden.jsonl
+    format: jsonl
+  repetitions: 3
+  metrics:
+    - name: output-shape
+      category: correctness
+      metric: builtin/json-schema
+      threshold: { passRate: 1.0 }
+    - name: cites-every-claim
+      category: grounding
+      metric: builtin/llm-judge
+      judge: model:judge
+      params:
+        rubric: Every factual sentence in the summary has a citation that appears in the paper list.
+      threshold: { min: 0.9 }
+    - name: faithfulness
+      category: hallucination
+      metric: ragas/faithfulness
+      threshold: { min: 0.85 }
+  budgets:
+    latencyMsP95: 60000
+    costUsdPerCase: 0.25
+  regression:
+    baseline: main
+    maxDrop: 0.03
+  gate: true
+  report:
+    formats: [json, junit]
+    otel: true

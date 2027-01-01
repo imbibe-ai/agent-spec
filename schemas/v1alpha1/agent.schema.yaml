@@ -1,0 +1,176 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://agentspec.imbibe.ai/schemas/v1alpha1/agent.schema.yaml
+title: Agent Spec Agent (agents/<name>/agent.yaml)
+description: >
+  A portable agent definition: identity, role, instructions, model, tools,
+  skills, memory, I/O contract, permissions and handoffs. Deliberately close to
+  the concepts in Oracle's Open Agent Specification so export stays lossless
+  for common cases.
+type: object
+required: [apiVersion, kind, metadata, spec]
+additionalProperties: false
+properties:
+  apiVersion: { $ref: "common.schema.yaml#/$defs/apiVersion" }
+  kind: { const: Agent }
+  metadata: { $ref: "common.schema.yaml#/$defs/metadata" }
+  spec:
+    type: object
+    required: [role, instructions, model]
+    additionalProperties: false
+    patternProperties:
+      "^x-": { description: "Target-specific settings, e.g. x-langgraph, x-crewai." }
+    properties:
+      role:
+        description: One line on what this agent is responsible for.
+        type: string
+        maxLength: 500
+      goal: { type: string }
+      responsibilities:
+        type: array
+        items: { type: string }
+
+      instructions:
+        description: System instructions, from exactly one source.
+        oneOf:
+          - type: object
+            required: [file]
+            additionalProperties: false
+            properties:
+              file: { type: string, description: "Path relative to the agent folder, e.g. instructions.md" }
+          - type: object
+            required: [prompt]
+            additionalProperties: false
+            properties:
+              prompt: { $ref: "common.schema.yaml#/$defs/promptRef" }
+          - type: object
+            required: [text]
+            additionalProperties: false
+            properties:
+              text: { type: string }
+
+      model: { $ref: "common.schema.yaml#/$defs/model" }
+
+      strategy:
+        description: Hint for the reasoning loop. Adapters map it where the target supports it.
+        enum: [single-turn, tool-loop, plan-and-execute]
+        default: tool-loop
+
+      tools:
+        type: array
+        items:
+          oneOf:
+            - { $ref: "common.schema.yaml#/$defs/toolRef" }
+            - type: object
+              required: [ref]
+              additionalProperties: false
+              properties:
+                ref: { $ref: "common.schema.yaml#/$defs/toolRef" }
+                approval:
+                  description: Override the tool's own approval rule for this agent. Can only be made stricter.
+                  enum: [never, first-use, always]
+
+      skills:
+        type: array
+        items: { $ref: "common.schema.yaml#/$defs/skillRef" }
+
+      handoffs:
+        description: Agents this agent may hand the conversation to.
+        type: array
+        items:
+          oneOf:
+            - { $ref: "common.schema.yaml#/$defs/agentRef" }
+            - type: object
+              required: [a2a]
+              additionalProperties: false
+              properties:
+                a2a:
+                  type: string
+                  description: URL of a remote agent's A2A Agent Card (/.well-known/agent-card.json).
+
+      memory:
+        type: object
+        additionalProperties: false
+        properties:
+          conversation:
+            type: object
+            additionalProperties: false
+            properties:
+              enabled: { type: boolean, default: true }
+              maxTurns: { type: integer, minimum: 1 }
+              maxTokens: { type: integer, minimum: 1 }
+          longTerm:
+            type: object
+            additionalProperties: false
+            properties:
+              enabled: { type: boolean, default: false }
+              scope: { enum: [session, user, agent, global] }
+              store: { $ref: "common.schema.yaml#/$defs/pipelineRef" }
+              retentionDays: { type: integer, minimum: 1 }
+
+      knowledge:
+        description: Retrieval pipelines this agent may query.
+        type: array
+        items: { $ref: "common.schema.yaml#/$defs/pipelineRef" }
+
+      input:  { $ref: "common.schema.yaml#/$defs/jsonSchema" }
+      output: { $ref: "common.schema.yaml#/$defs/jsonSchema" }
+
+      permissions:
+        description: >
+          Declared trust boundary. Adapters enforce what the target allows and
+          the build report lists anything they could not enforce.
+        type: object
+        additionalProperties: false
+        properties:
+          network:
+            type: object
+            additionalProperties: false
+            properties:
+              allow: { type: array, items: { type: string }, description: "Hostnames; empty means no outbound network beyond model and MCP endpoints." }
+          filesystem:
+            type: object
+            additionalProperties: false
+            properties:
+              read:  { type: array, items: { type: string } }
+              write: { type: array, items: { type: string } }
+          requireApprovalFor:
+            description: Side-effect classes that always need a human yes for this agent.
+            type: array
+            items: { enum: [read, write, external] }
+            default: [write, external]
+          limits:
+            type: object
+            additionalProperties: false
+            properties:
+              maxToolCalls: { type: integer, minimum: 1 }
+              maxTokensPerRun: { type: integer, minimum: 1 }
+              timeoutSeconds: { type: number, minimum: 0 }
+
+      guardrails:
+        type: array
+        items:
+          type: object
+          required: [name, stage]
+          additionalProperties: false
+          properties:
+            name: { type: string, description: "Built-in guardrail or a tool ref that returns allow/deny." }
+            stage: { enum: [input, output, tool-call] }
+            onFail: { enum: [block, warn, redact], default: block }
+
+      a2a:
+        description: Publish this agent over A2A. The build emits an Agent Card from these fields.
+        type: object
+        additionalProperties: false
+        properties:
+          expose: { type: boolean, default: false }
+          skills:
+            type: array
+            items:
+              type: object
+              required: [id, name, description]
+              properties:
+                id: { type: string }
+                name: { type: string }
+                description: { type: string }
+                tags: { type: array, items: { type: string } }
+                examples: { type: array, items: { type: string } }

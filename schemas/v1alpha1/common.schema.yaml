@@ -1,0 +1,94 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://agentspec.imbibe.ai/schemas/v1alpha1/common.schema.yaml
+title: Agent Spec common definitions (v1alpha1, draft)
+description: >
+  Shared building blocks for every Agent Spec document. Every document uses the
+  same envelope: apiVersion, kind, metadata, spec.
+$defs:
+  apiVersion:
+    const: agentspec.imbibe.ai/v1alpha1
+
+  name:
+    description: >
+      Component name. Same rules as Agent Skills names so one naming rule covers
+      the whole project: 1-64 chars, lowercase a-z and 0-9, single hyphens, no
+      leading or trailing hyphen.
+    type: string
+    minLength: 1
+    maxLength: 64
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+
+  semver:
+    type: string
+    pattern: "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+
+  stringMap:
+    type: object
+    additionalProperties:
+      type: string
+
+  metadata:
+    type: object
+    required: [name]
+    additionalProperties: false
+    properties:
+      name: { $ref: "#/$defs/name" }
+      version: { $ref: "#/$defs/semver" }
+      description: { type: string, maxLength: 1024 }
+      labels: { $ref: "#/$defs/stringMap" }
+      annotations: { $ref: "#/$defs/stringMap" }
+
+  # Typed references, resolved by the validator (cross-reference pass).
+  agentRef:    { type: string, pattern: "^agent:[a-z0-9]+(-[a-z0-9]+)*$" }
+  toolRef:     { type: string, pattern: "^(tool:[a-z0-9]+(-[a-z0-9]+)*|mcp:[a-z0-9]+(-[a-z0-9]+)*/[A-Za-z0-9_.-]+)$" }
+  skillRef:    { type: string, pattern: "^skill:[a-z0-9]+(-[a-z0-9]+)*$" }
+  workflowRef: { type: string, pattern: "^workflow:[a-z0-9]+(-[a-z0-9]+)*$" }
+  promptRef:   { type: string, pattern: "^prompt:[a-z0-9]+(-[a-z0-9]+)*(@[0-9A-Za-z.+-]+)?$" }
+  modelRef:    { type: string, pattern: "^model:[a-z0-9]+(-[a-z0-9]+)*$" }
+  pipelineRef: { type: string, pattern: "^pipeline:[a-z0-9]+(-[a-z0-9]+)*$" }
+  requirementRef: { type: string, pattern: "^REQ-[0-9]{3,}$" }
+  secretRef:
+    description: Reference to a secret supplied by the environment. Secrets are never inlined.
+    type: string
+    pattern: "^secret:[A-Z][A-Z0-9_]*$"
+
+  targetRef:
+    description: Anything an eval suite or workflow step can point at.
+    anyOf:
+      - { $ref: "#/$defs/agentRef" }
+      - { $ref: "#/$defs/toolRef" }
+      - { $ref: "#/$defs/skillRef" }
+      - { $ref: "#/$defs/workflowRef" }
+      - { $ref: "#/$defs/promptRef" }
+      - { $ref: "#/$defs/pipelineRef" }
+
+  jsonSchema:
+    description: An embedded JSON Schema (2020-12), the same dialect MCP uses for tool inputSchema/outputSchema.
+    type: object
+
+  modelConfig:
+    description: A provider-neutral model profile.
+    type: object
+    required: [provider, model]
+    additionalProperties: false
+    properties:
+      provider: { type: string, description: "e.g. openai, anthropic, google, azure-openai, bedrock, ollama, litellm" }
+      model: { type: string, description: "Provider's model id, or ${ENV_VAR} to keep it out of the file." }
+      endpoint: { type: string }
+      apiKey: { $ref: "#/$defs/secretRef" }
+      parameters:
+        type: object
+        properties:
+          temperature: { type: number, minimum: 0 }
+          top_p: { type: number, minimum: 0, maximum: 1 }
+          max_output_tokens: { type: integer, minimum: 1 }
+          seed: { type: integer }
+        additionalProperties: true
+    patternProperties:
+      "^x-": {}
+
+  model:
+    description: Either an alias declared in the project manifest (model:default) or an inline profile.
+    oneOf:
+      - { $ref: "#/$defs/modelRef" }
+      - { $ref: "#/$defs/modelConfig" }

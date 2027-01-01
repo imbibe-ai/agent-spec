@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Imbibe AI, A Data Glacier Company. Agent Spec: Universal Specification for Agentic AI Development. Define Once. Build Consistently. Execute Anywhere.">
+  <defs>
+    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00D4FF"/>
+      <stop offset="0.35" stop-color="#0066FF"/>
+      <stop offset="0.7" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#D946EF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="1" cy="1" r="0.9">
+      <stop offset="0" stop-color="#D47A2A" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#D47A2A" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#D47A2A" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      .brand { font-family: Roboto, 'Helvetica Neue', Arial, sans-serif; fill: #FFF6EC; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="400" fill="#2B0B00"/>
+  <rect x="640" y="150" width="640" height="250" fill="url(#glow)"/>
+  <path d="M700 400 C 860 300, 1020 360, 1280 250 L1280 400 Z" fill="#D47A2A" opacity="0.12"/>
+  <path d="M820 400 C 960 330, 1100 370, 1280 310 L1280 400 Z" fill="#D47A2A" opacity="0.14"/>
+
+  <!-- Brand header: placeholder mark | name -->
+  <g transform="translate(64,48)">
+    <rect width="64" height="64" rx="16" fill="url(#grad)"/>
+    <circle cx="32" cy="18" r="5.2" fill="#FFF6EC"/>
+    <rect x="26.8" y="27" width="10.4" height="25" rx="5.2" fill="#FFF6EC"/>
+  </g>
+  <rect x="148" y="52" width="2" height="56" fill="#FFF6EC" opacity="0.35"/>
+  <text x="170" y="78" class="brand" font-size="26" font-weight="700">Imbibe AI</text>
+  <text x="170" y="104" class="brand" font-size="16" font-weight="400" opacity="0.7">A Data Glacier Company</text>
+
+  <!-- Title -->
+  <text x="64" y="218" class="brand" font-size="72" font-weight="700">Agent Spec</text>
+  <text x="64" y="262" class="brand" font-size="26" font-weight="400" opacity="0.72">Universal Specification for Agentic AI Development</text>
+  <rect x="64" y="284" width="96" height="6" rx="3" fill="#D47A2A"/>
+  <text x="64" y="336" class="brand" font-size="22" font-weight="500">Define Once. Build Consistently. <tspan fill="#D47A2A">Execute Anywhere.</tspan></text>
+</svg>

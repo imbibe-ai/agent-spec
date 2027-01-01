@@ -1,0 +1,89 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://agentspec.imbibe.ai/schemas/v1alpha1/tool.schema.yaml
+title: Agent Spec native Tool (tools/<name>.yaml)
+description: >
+  Contract for a tool implemented inside this project. External tools are not
+  declared here: they come from MCP servers listed in the manifest and are
+  referenced as mcp:<server>/<tool>. Input and output use JSON Schema 2020-12,
+  the same as MCP, so a native tool can later be served over MCP unchanged.
+type: object
+required: [apiVersion, kind, metadata, spec]
+additionalProperties: false
+properties:
+  apiVersion: { $ref: "common.schema.yaml#/$defs/apiVersion" }
+  kind: { const: Tool }
+  metadata: { $ref: "common.schema.yaml#/$defs/metadata" }
+  spec:
+    type: object
+    required: [description, implementation, input, sideEffects]
+    additionalProperties: false
+    patternProperties:
+      "^x-": {}
+    properties:
+      description:
+        description: What the tool does and when to use it. This is what the model sees.
+        type: string
+        minLength: 1
+        maxLength: 1024
+      implementation:
+        oneOf:
+          - type: object
+            required: [python]
+            additionalProperties: false
+            properties:
+              python: { type: string, pattern: "^[A-Za-z0-9_./-]+\\.py:[A-Za-z_][A-Za-z0-9_]*$", description: "path/to/file.py:function" }
+          - type: object
+            required: [http]
+            additionalProperties: false
+            properties:
+              http:
+                type: object
+                required: [method, url]
+                additionalProperties: false
+                properties:
+                  method: { enum: [GET, POST, PUT, PATCH, DELETE] }
+                  url: { type: string }
+                  auth: { $ref: "common.schema.yaml#/$defs/secretRef" }
+      input:  { $ref: "common.schema.yaml#/$defs/jsonSchema" }
+      output: { $ref: "common.schema.yaml#/$defs/jsonSchema" }
+      sideEffects:
+        description: >
+          Required. none = pure computation; read = reads external state;
+          write = changes state the app owns; external = acts outside the app
+          (sends, pays, posts, deletes).
+        enum: [none, read, write, external]
+      approval:
+        description: When a human must approve a call. Required for write and external tools.
+        enum: [never, first-use, always]
+      annotations:
+        description: MCP-compatible hints, emitted when the tool is exposed over MCP.
+        type: object
+        additionalProperties: false
+        properties:
+          readOnlyHint: { type: boolean }
+          destructiveHint: { type: boolean }
+          idempotentHint: { type: boolean }
+          openWorldHint: { type: boolean }
+      timeoutSeconds: { type: number, minimum: 0, default: 30 }
+      retries:
+        type: object
+        additionalProperties: false
+        properties:
+          max: { type: integer, minimum: 0, default: 0 }
+          backoff: { enum: [none, linear, exponential], default: exponential }
+      errors:
+        description: Errors the tool can return, so agents and evals can handle them.
+        type: array
+        items:
+          type: object
+          required: [code, description]
+          additionalProperties: false
+          properties:
+            code: { type: string, pattern: "^[A-Z][A-Z0-9_]*$" }
+            description: { type: string }
+            retryable: { type: boolean, default: false }
+    allOf:
+      - if:
+          properties: { sideEffects: { enum: [write, external] } }
+        then:
+          required: [approval]

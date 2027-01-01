@@ -1,0 +1,37 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://agentspec.imbibe.ai/schemas/v1alpha1/skill-frontmatter.schema.yaml
+title: Agent Skills SKILL.md frontmatter (mirror)
+description: >
+  A mirror of the Agent Skills specification (https://agentskills.io/specification)
+  so Agent Spec can validate skills without extra installs. Agent Spec does NOT
+  extend this format. If this file and agentskills.io disagree, agentskills.io
+  wins and this file is a bug. Pins, sources and dependencies live in the
+  project manifest; optional Agent Spec hints go under metadata with keys
+  prefixed "agentspec.".
+  Not expressible in JSON Schema and checked by the validator instead:
+  name must equal the parent folder name.
+type: object
+required: [name, description]
+additionalProperties: true   # the standard does not forbid other keys; we stay no stricter than it
+properties:
+  name:
+    type: string
+    minLength: 1
+    maxLength: 64
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+  description:
+    type: string
+    minLength: 1
+    maxLength: 1024
+  license:
+    type: string
+  compatibility:
+    type: string
+    minLength: 1
+    maxLength: 500
+  metadata:
+    type: object
+    additionalProperties: { type: string }
+  allowed-tools:
+    description: Space-separated pre-approved tools. Experimental in the Agent Skills spec.
+    type: string
