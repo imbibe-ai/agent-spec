@@ -129,6 +129,12 @@ For one tool bound to one agent, the effective approval rule is the strictest (`
 
 Build targets MUST enforce the effective rule or fail the build. They MUST list in the build report any `permissions` (network, filesystem, limits) they could not enforce.
 
+### 5.3 Limits and network
+
+- `limits.maxToolCalls`: the call that passes the limit stops the run with `LimitExceeded`.
+- `limits.maxTokensPerRun`: input plus output tokens, summed over every model call in the agent's run. A target SHOULD check after each model call and stop the run with `LimitExceeded` as soon as the total passes the limit; a target that only learns usage at the end of the run MUST fail the run then, and say so in its portability notes.
+- `network.allow`: when the agent sets it, a native HTTP tool (`implementation.http`) whose host is not allowed MUST be refused with the error code `NETWORK_DENIED`, without sending the request. Entries are host names, `*.example.com` for a domain and its subdomains, or `*` for any host. The validator warns when a bound HTTP tool's host is not allowed (AS223). Model endpoints and MCP servers declared in the manifest are not subject to this list, and Python tools are not sandboxed.
+
 ## 6. Workflows
 
 ### 6.1 Execution model
@@ -240,6 +246,7 @@ A conforming validator MUST report every rule below with its code. **Errors** ma
 | `AS220` | error | Approval override is looser than the tool's own rule |
 | `AS221` | warning | MCP tool has no declared side-effect class; treated as external |
 | `AS222` | warning | toolPolicies names a tool that allowTools does not list |
+| `AS223` | warning | HTTP tool's host is not in the agent's permissions.network.allow |
 | `AS300` | error | Duplicate step id |
 | `AS301` | error | Step needs an unknown step |
 | `AS302` | error | Step dependencies form a cycle |

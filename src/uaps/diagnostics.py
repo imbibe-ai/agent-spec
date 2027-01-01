@@ -124,6 +124,7 @@ CODES: dict[str, str] = {
     "AS220": "Approval override is looser than the tool's own rule",
     "AS221": "MCP tool has no declared side-effect class; treated as external",
     "AS222": "toolPolicies names a tool that allowTools does not list",
+    "AS223": "HTTP tool's host is not in the agent's permissions.network.allow",
     # Workflows
     "AS300": "Duplicate step id",
     "AS301": "Step needs an unknown step",

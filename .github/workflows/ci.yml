@@ -46,13 +46,18 @@ jobs:
       - run: uaps build --target ${{ matrix.target }} --project examples/research-assistant
 
   mcp:
+    name: mcp ${{ matrix.mcp }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mcp: ["mcp>=2", "mcp>=1.24,<2"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev,mcp]"
+      - run: pip install -e ".[dev]" "${{ matrix.mcp }}"
       - run: pytest tests/test_mcp.py -rs
 
   uv:

@@ -1,0 +1,75 @@
+name: Live model run
+
+# Runs the docs-qa example against a real OpenAI model on every build target.
+# Manual only, because it spends API credit. It needs a repository secret
+# OPENAI_API_KEY; without it every job stops with a notice and passes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: OpenAI model id for the agent and the judge (e.g. the cheapest current chat model)
+        required: true
+      targets:
+        description: Comma-separated targets to run
+        required: false
+        default: langgraph,openai-agents,crewai,google-adk
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.t.outputs.targets }}
+    steps:
+      - id: t
+        run: |
+          echo "targets=$(python3 -c "import json,sys; print(json.dumps([t.strip() for t in sys.argv[1].split(',') if t.strip()]))" "${{ inputs.targets }}")" >> "$GITHUB_OUTPUT"
+
+  live:
+    needs: plan
+    name: live ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      DEFAULT_MODEL: ${{ inputs.model }}
+      JUDGE_MODEL: ${{ inputs.model }}
+    steps:
+      - name: Check for the API key
+        id: key
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::notice::OPENAI_API_KEY is not set as a repository secret, so the live run was skipped."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
+      - uses: astral-sh/setup-uv@v6
+        if: steps.key.outputs.ok == 'true'
+      - name: Install the target and its OpenAI client
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          case "${{ matrix.target }}" in
+            langgraph)  extra=langchain-openai ;;
+            google-adk) extra=litellm ;;
+            *)          extra= ;;
+          esac
+          uv sync --locked --extra ${{ matrix.target }}
+          if [ -n "$extra" ]; then uv pip install "$extra"; fi
+      - name: Run the docs-qa eval suite against the real model
+        if: steps.key.outputs.ok == 'true'
+        run: uv run --no-sync uaps evaluate --project examples/docs-qa --target ${{ matrix.target }} --out live-results/${{ matrix.target }}
+      - name: Keep the results
+        if: always() && steps.key.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-${{ matrix.target }}
+          path: live-results/${{ matrix.target }}

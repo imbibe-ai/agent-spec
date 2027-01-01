@@ -154,7 +154,8 @@ class Engine:
     def new_run(self, agent: Loaded[Agent], input: Any) -> AgentRun:
         limits = agent.doc.spec.permissions.limits
         return AgentRun(agent=agent.name, input=input, trace=self.trace, approvals=self.approvals,
-                        max_tool_calls=limits.max_tool_calls if limits else None)
+                        max_tool_calls=limits.max_tool_calls if limits else None,
+                        max_tokens=limits.max_tokens_per_run if limits else None)
 
     async def run_agent(self, name: str, input: Any, *, validate_input: bool = True) -> Any:
         agent = self.bundle.agents.get(name)

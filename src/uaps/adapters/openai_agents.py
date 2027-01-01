@@ -28,7 +28,7 @@ SUPPORT = {
     "agent.instructions": S.NATIVE, "agent.model": S.NATIVE, "agent.tools.native": S.NATIVE, "agent.tools.mcp": S.NATIVE,
     "agent.structured-output": S.NATIVE, "agent.handoffs": S.NATIVE, "agent.skills": S.EMULATED,
     "agent.guardrails": S.EMULATED, "tool.approval": S.EMULATED, "tool.http": S.EMULATED,
-    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.NOT_ENFORCED,
+    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED,
     "permissions.network": S.NOT_ENFORCED, "permissions.filesystem": S.NOT_ENFORCED,
     "agent.strategy.plan-and-execute": S.EMULATED,
     "workflow.sequential": S.EMULATED, "workflow.parallel": S.EMULATED, "workflow.conditional": S.EMULATED,
@@ -41,8 +41,8 @@ NOTES = {
     "agent.guardrails": "built-in guardrails run in the UAPS runtime around Runner.run, not as SDK guardrails",
     "tool.approval": "the UAPS tool wrapper asks for approval before the call; the SDK's needs_approval (which pauses the run) is not used",
     "limits.max-tool-calls": "counted by the tool wrapper; max_turns is also set to maxToolCalls + 2",
-    "limits.max-tokens": "token usage is recorded but a run is not stopped when it passes maxTokensPerRun",
-    "permissions.network": "the SDK has no network sandbox",
+    "limits.max-tokens": "each model call's usage is recorded in RunHooks.on_llm_end and the run stops once maxTokensPerRun is passed",
+    "permissions.network": "HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and the SDK itself are not sandboxed",
     "permissions.filesystem": "the SDK has no filesystem sandbox",
     "agent.strategy.plan-and-execute": "treated as tool-loop",
     "workflow.sequential": "workflows run in the UAPS reference runtime; each agent step is one Runner.run",
@@ -92,12 +92,14 @@ def _scripted_model(script: Script, run: AgentRun, tools: list[PortableTool]) ->
     class ScriptedModel(Model):
         async def get_response(self, system_instructions, input, model_settings, tools, output_schema, handoffs, tracing, **kw):
             turn = script.next(run)
+            i, o = script.usage or (0, 0)
+            usage = Usage(requests=1, input_tokens=i, output_tokens=o, total_tokens=i + o)
             if isinstance(turn, Final):
                 item = ResponseOutputMessage(
                     id=f"msg_{next(_ids)}", role="assistant", status="completed", type="message",
                     content=[ResponseOutputText(text=final_text(turn.output), type="output_text", annotations=[])],
                 )
-                return ModelResponse(output=[item], usage=Usage(requests=1), response_id=None)
+                return ModelResponse(output=[item], usage=usage, response_id=None)
             if isinstance(turn, Transfer):
                 h = next((h for h in handoffs if h.agent_name == turn.agent), None)
                 if h is None:
@@ -107,12 +109,25 @@ def _scripted_model(script: Script, run: AgentRun, tools: list[PortableTool]) ->
                 calls = [(names.get(c.tool, c.tool), c.args) for c in Script.calls(turn)]
             items = [ResponseFunctionToolCall(arguments=json.dumps(a), call_id=f"call_{next(_ids)}", name=n, type="function_call", id=f"fc_{next(_ids)}")
                      for n, a in calls]
-            return ModelResponse(output=items, usage=Usage(requests=1), response_id=None)
+            return ModelResponse(output=items, usage=usage, response_id=None)
 
         async def stream_response(self, *a: Any, **kw: Any):  # pragma: no cover - not used
             raise NotImplementedError
 
     return ScriptedModel()
+
+
+def _usage_hooks(run: AgentRun) -> Any:
+    """Record each model call's tokens as it ends, so maxTokensPerRun stops the run between calls."""
+    from agents import RunHooks
+
+    class UsageHooks(RunHooks):
+        async def on_llm_end(self, context: Any, agent: Any, response: Any) -> None:
+            u = getattr(response, "usage", None)
+            if u is not None:
+                run.record_usage(u.input_tokens, u.output_tokens)
+
+    return UsageHooks()
 
 
 class OpenAIAgentsExecutor:
@@ -180,11 +195,7 @@ class OpenAIAgentsExecutor:
         sdk = self._build(engine, agent, tools, run, built)
         limits = agent.doc.spec.permissions.limits
         max_turns = (limits.max_tool_calls + 2) if limits and limits.max_tool_calls else 25
-        result = await Runner.run(sdk, message, max_turns=max_turns, run_config=RunConfig(tracing_disabled=True))
-        u = getattr(getattr(result, "context_wrapper", None), "usage", None)
-        if u is not None:
-            run.usage.input_tokens += u.input_tokens
-            run.usage.output_tokens += u.output_tokens
+        result = await Runner.run(sdk, message, max_turns=max_turns, run_config=RunConfig(tracing_disabled=True), hooks=_usage_hooks(run))
         last = result.last_agent.name
         if last != agent.name:
             run.trace.add("handoff", last, agent=agent.name)

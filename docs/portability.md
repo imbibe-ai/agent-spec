@@ -28,7 +28,7 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 | `tool.http` Native tools implemented as HTTP calls | emulated | emulated | emulated | emulated |
 | `limits.max-tool-calls` permissions.limits.maxToolCalls | emulated | emulated | emulated | emulated |
 | `limits.timeout` permissions.limits.timeoutSeconds | emulated | emulated | emulated | emulated |
-| `limits.max-tokens` permissions.limits.maxTokensPerRun | not enforced | not enforced | not enforced | not enforced |
+| `limits.max-tokens` permissions.limits.maxTokensPerRun | emulated | emulated | emulated | emulated |
 | `permissions.network` permissions.network.allow | not enforced | not enforced | not enforced | not enforced |
 | `permissions.filesystem` permissions.filesystem read/write scopes | not enforced | not enforced | not enforced | not enforced |
 | `workflow.sequential` Steps ordered by needs | native | emulated | emulated | emulated |
@@ -50,8 +50,8 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 - `agent.guardrails`: built-in guardrails run in the UAPS runtime around the agent
 - `tool.approval`: the UAPS tool wrapper asks for approval before the call
 - `limits.max-tool-calls`: counted by the tool wrapper; recursion_limit is also set
-- `limits.max-tokens`: usage is recorded but not enforced
-- `permissions.network`: LangGraph has no network sandbox
+- `limits.max-tokens`: each model call's usage_metadata is recorded by a callback and the run stops once maxTokensPerRun is passed
+- `permissions.network`: HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and LangGraph itself are not sandboxed
 - `permissions.filesystem`: LangGraph has no filesystem sandbox
 - `agent.strategy.plan-and-execute`: treated as tool-loop
 - `workflow.conditional`: evaluated inside the step's node; a skipped node still runs and records status skipped, so joins behave the same
@@ -66,8 +66,8 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 - `agent.guardrails`: built-in guardrails run in the UAPS runtime around Runner.run, not as SDK guardrails
 - `tool.approval`: the UAPS tool wrapper asks for approval before the call; the SDK's needs_approval (which pauses the run) is not used
 - `limits.max-tool-calls`: counted by the tool wrapper; max_turns is also set to maxToolCalls + 2
-- `limits.max-tokens`: token usage is recorded but a run is not stopped when it passes maxTokensPerRun
-- `permissions.network`: the SDK has no network sandbox
+- `limits.max-tokens`: each model call's usage is recorded in RunHooks.on_llm_end and the run stops once maxTokensPerRun is passed
+- `permissions.network`: HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and the SDK itself are not sandboxed
 - `permissions.filesystem`: the SDK has no filesystem sandbox
 - `agent.strategy.plan-and-execute`: treated as tool-loop
 - `workflow.sequential`: workflows run in the UAPS reference runtime; each agent step is one Runner.run
@@ -83,8 +83,8 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 - `agent.guardrails`: built-in guardrails run in the UAPS runtime, not as task guardrails
 - `tool.approval`: the UAPS tool wrapper asks for approval before the call
 - `limits.max-tool-calls`: counted by the tool wrapper; max_iter is also set
-- `limits.max-tokens`: usage is recorded but not enforced
-- `permissions.network`: CrewAI has no network sandbox
+- `limits.max-tokens`: CrewAI reports usage for the whole kickoff, so the limit is checked when the agent finishes: a run over maxTokensPerRun fails, but the tokens are already spent
+- `permissions.network`: HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and CrewAI itself are not sandboxed
 - `permissions.filesystem`: CrewAI has no filesystem sandbox
 - `agent.strategy.plan-and-execute`: treated as tool-loop; CrewAI planning is not turned on
 - `workflow.sequential`: workflows run in the UAPS reference runtime; each agent step is one single-task crew
@@ -99,8 +99,8 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 - `agent.guardrails`: built-in guardrails run in the UAPS runtime, not as ADK callbacks
 - `tool.approval`: the UAPS tool wrapper asks for approval before the call
 - `limits.max-tool-calls`: counted by the tool wrapper; RunConfig.max_llm_calls is also set
-- `limits.max-tokens`: usage is recorded but not enforced
-- `permissions.network`: ADK has no network sandbox
+- `limits.max-tokens`: each model response's usage_metadata is recorded in after_model_callback and the run stops once maxTokensPerRun is passed
+- `permissions.network`: HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and ADK itself are not sandboxed
 - `permissions.filesystem`: ADK has no filesystem sandbox
 - `agent.strategy.plan-and-execute`: treated as tool-loop; ADK planners are not configured
 - `workflow.sequential`: workflows run in the UAPS reference runtime; each agent step is one ADK Runner

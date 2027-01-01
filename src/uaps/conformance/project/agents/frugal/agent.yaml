@@ -1,0 +1,17 @@
+apiVersion: uaps.imbibe.ai/v1alpha1
+kind: Agent
+metadata:
+  name: frugal
+spec:
+  role: Answer within a token budget.
+  instructions:
+    text: Use your tools, then answer with a JSON object.
+  model: model:default
+  tools: [tool:echo]
+  output:
+    type: object
+    required: [answer]
+    properties:
+      answer: { type: string }
+  permissions:
+    limits: { maxTokensPerRun: 1000 }
