@@ -1,0 +1,10 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Workflow
+metadata:
+  name: errors
+spec:
+  steps:
+    - { id: flaky, type: tool, tool: tool:fail, with: { text: x }, onError: { strategy: continue } }
+    - { id: after, type: tool, tool: tool:echo, needs: [flaky], with: { text: "flaky was ${{ steps.flaky.status }}" } }
+  output:
+    from: { after: "${{ steps.after.output.text }}" }

@@ -163,6 +163,10 @@ class GoogleADKExecutor:
         final, author = None, None
         async for event in runner.run_async(user_id="agentspec", session_id=session.id,
                                             new_message=types.Content(role="user", parts=[types.Part(text=message)]), run_config=cfg):
+            um = getattr(event, "usage_metadata", None)
+            if um is not None:
+                run.usage.input_tokens += um.prompt_token_count or 0
+                run.usage.output_tokens += um.candidates_token_count or 0
             if event.is_final_response() and event.content and event.content.parts:
                 text = "".join(p.text or "" for p in event.content.parts)
                 if text:

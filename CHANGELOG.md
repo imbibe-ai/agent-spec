@@ -5,6 +5,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- Evaluation (Phase 7): `agent-spec evaluate` with the built-in metrics (exact-match, contains, regex, json-schema, llm-judge, tool-called), thresholds, pass^k repetitions, latency/token/cost budgets, regression baselines (file or git ref), JSON/JUnit/Markdown reports with OpenTelemetry `gen_ai.evaluation.*` records, runner plugins (`agent_spec.runners`), and fixtures files for offline runs. docs/evaluation.md.
+- Conformance suite (Phase 7): 27 scenarios in `agent_spec.conformance` and `agent-spec conformance --target`. LangGraph, OpenAI Agents SDK, CrewAI and Google ADK pass 27/27 with a scripted model. docs/conformance.md.
+- Token usage is recorded from every framework; **spec** optional `x-pricing` on model profiles turns it into cost.
 - Build targets (Phase 6) for **LangGraph**, the **OpenAI Agents SDK**, **CrewAI** and **Google ADK**, as entry-point plugins with per-feature support tables, portability checks (AS700–AS703), `agent-spec build`, `run`, `targets`, `portability` and `validate --target`. Build folders include the project, `app.py`, `requirements.txt`, a Dockerfile and a build report. docs/portability.md and docs/adapters.md.
 - `agent_spec.runtime`: the reference runtime (workflow steps, human steps, state, expressions, error policies), the portable tool layer (input validation, effective approvals, call limits, tracing), built-in guardrails (`builtin/pii-redaction`, `builtin/no-secrets`), an MCP client (stdio and streamable HTTP, mcp 1.x and 2.x), and scripted models that run every target offline.
 - A scripted `reference` target used by tests and offline evaluation.
@@ -18,6 +21,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Example: native tool implementation `src/tools/citations.py` for the research assistant.
 
 ### Changed
+- Limits stop a run even when a framework catches the tool error (CrewAI, OpenAI Agents SDK, ADK wrap or swallow tool exceptions).
+- The research-assistant suite compares with a committed baseline file instead of a `main` git ref, and ships offline fixtures.
 - `scripts/validate_examples.py` now uses the SDK and runs every validation pass.
 - The project now lives at `imbibe-ai/agent-spec`.
 

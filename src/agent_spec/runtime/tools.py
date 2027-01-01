@@ -68,7 +68,8 @@ class PortableTool:
             run.tool_calls += 1
             if run.max_tool_calls is not None and run.tool_calls > run.max_tool_calls:
                 run.trace.add("tool.error", self.ref, agent=run.agent, run=run.run_id, code="LIMIT_EXCEEDED")
-                raise LimitExceeded(f"agent {run.agent!r} exceeded maxToolCalls={run.max_tool_calls}")
+                run.aborted = LimitExceeded(f"agent {run.agent!r} exceeded maxToolCalls={run.max_tool_calls}")
+                raise run.aborted
         errors = sorted(Draft202012Validator(self.input_schema).iter_errors(args), key=str) if self.input_schema else []
         if errors:
             msg = errors[0].message

@@ -1,0 +1,20 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Tool
+metadata:
+  name: lookup
+spec:
+  description: Conformance tool lookup.
+  implementation:
+    python: src/tools/conformance.py:lookup
+  input:
+    type: object
+    required: [text]
+    properties:
+      text: { type: string }
+  output:
+    type: object
+    properties:
+      text: { type: string }
+  sideEffects: read
+  errors:
+    - { code: BOOM, description: The fail tool always fails. }

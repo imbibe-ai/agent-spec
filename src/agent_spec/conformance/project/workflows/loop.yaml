@@ -1,0 +1,13 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Workflow
+metadata:
+  name: loop
+spec:
+  steps:
+    - id: again
+      type: tool
+      tool: tool:echo
+      with: { text: "round ${{ loop.iteration }}" }
+      loop: { until: "${{ steps.again.output.text == 'round 3' }}", maxIterations: 10 }
+  output:
+    from: { last: "${{ steps.again.output.text }}" }

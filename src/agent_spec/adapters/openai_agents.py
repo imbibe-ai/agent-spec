@@ -181,6 +181,10 @@ class OpenAIAgentsExecutor:
         limits = agent.doc.spec.permissions.limits
         max_turns = (limits.max_tool_calls + 2) if limits and limits.max_tool_calls else 25
         result = await Runner.run(sdk, message, max_turns=max_turns, run_config=RunConfig(tracing_disabled=True))
+        u = getattr(getattr(result, "context_wrapper", None), "usage", None)
+        if u is not None:
+            run.usage.input_tokens += u.input_tokens
+            run.usage.output_tokens += u.output_tokens
         last = result.last_agent.name
         if last != agent.name:
             run.trace.add("handoff", last, agent=agent.name)

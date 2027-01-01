@@ -185,10 +185,10 @@ Metrics are named `<runner>/<metric>`. The built-in runner provides:
 | `builtin/contains` | output text contains every string in `params.values` or `expected` | `values`, `path`, `caseSensitive` |
 | `builtin/regex` | output text matches `params.pattern` | `pattern`, `path` |
 | `builtin/json-schema` | output validates against `params.schema`, or the target's output schema | `schema` |
-| `builtin/llm-judge` | the `judge` model scores the output against `params.rubric` at or above the threshold | `rubric`, `scale` |
+| `builtin/llm-judge` | the `judge` model scores the output from 0 to 1 against `params.rubric`, at or above `params.passScore` (default `threshold.min`, else 0.5) | `rubric`, `passScore` |
 | `builtin/tool-called` | the run called every tool in `params.tools` | `tools`, `forbid` |
 
-A metric passes its `threshold` when the mean score is within `min`/`max` and the share of passing cases is at least `passRate`. `budgets` fail the suite when the p95 latency or the mean tokens or cost per case exceed them. `regression.maxDrop` fails a metric whose mean drops by more than that amount against the baseline results file. A suite with `gate: true` fails `agent-spec evaluate`.
+A metric passes its `threshold` when the mean score is within `min`/`max` and the share of passing cases is at least `passRate`; with no threshold every case must pass. With `repetitions: k` a case passes only if all k runs pass. A run that fails with an error scores 0. A metric whose runner is not installed is skipped and MUST NOT count as passed. `budgets` fail the suite when the p95 latency or the mean tokens or cost per case exceed them. Cost is computed from an optional `x-pricing: {inputPerMTok, outputPerMTok}` extension on the model profile. `regression.maxDrop` fails a metric whose mean drops by more than that amount against the baseline results file. A suite with `gate: true` fails `agent-spec evaluate`.
 
 Results SHOULD be reported with the OpenTelemetry `gen_ai.evaluation.*` attribute names (`gen_ai.evaluation.name`, `gen_ai.evaluation.score.value`, `gen_ai.evaluation.score.label`, `gen_ai.evaluation.explanation`).
 
@@ -281,4 +281,4 @@ A conforming validator MUST report every rule below with its code. **Errors** ma
 - A **document** conforms when it validates against its kind's schema.
 - A **project** conforms when `agent-spec validate` reports no errors.
 - A **validator** conforms when it passes `tests/test_validator.py` (one case per rule in section 9).
-- A **build target** conforms when it passes the conformance suite in `agent_spec.conformance` (Phase 7).
+- A **build target** conforms when it passes the conformance suite in `agent_spec.conformance` (`agent-spec conformance --target <t>`); see [docs/conformance.md](docs/conformance.md).

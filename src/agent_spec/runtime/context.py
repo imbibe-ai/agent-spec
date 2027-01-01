@@ -153,6 +153,9 @@ class AgentRun:
     handoff_output: Any = None
     handoff_to: str | None = None
     turn: int = 0
+    usage: Usage = field(default_factory=Usage)
+    #: Set when a limit stops the run, so the engine can raise it even if the framework swallowed it.
+    aborted: Exception | None = None
     run_id: int = field(default_factory=lambda: next(_RUN_IDS))
 
     def tool_results(self) -> list[dict[str, Any]]:

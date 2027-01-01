@@ -1,0 +1,11 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: EvalSuite
+metadata:
+  name: solo-quality
+spec:
+  target: agent:solo
+  dataset: { path: datasets/cases.jsonl }
+  metrics:
+    - { name: shape, category: correctness, metric: builtin/json-schema, threshold: { passRate: 1.0 } }
+    - { name: echoes, category: correctness, metric: builtin/contains, params: { path: answer } }
+    - { name: used-echo, category: tool-use, metric: builtin/tool-called, params: { tools: [tool:echo], forbid: [tool:danger] } }

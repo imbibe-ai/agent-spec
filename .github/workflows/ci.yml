@@ -23,6 +23,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest
       - run: agent-spec validate examples/research-assistant
+      - run: agent-spec evaluate --project examples/research-assistant --fixtures examples/research-assistant/evals/research-quality/fixtures.py
+      - run: agent-spec conformance --target reference
       - run: cd /tmp && agent-spec init smoke && agent-spec validate --strict smoke
 
   frameworks:
@@ -38,7 +40,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev,${{ matrix.target }}]"
-      - run: pytest tests/test_frameworks.py -rs
+      - run: pytest tests/test_frameworks.py tests/test_conformance.py -rs
+      - run: agent-spec conformance --target ${{ matrix.target }}
       - run: agent-spec build --target ${{ matrix.target }} --project examples/research-assistant
 
   mcp:
