@@ -148,6 +148,7 @@ class AgentRun:
     trace: RunTrace
     approvals: ApprovalHandler
     max_tool_calls: int | None = None
+    max_tokens: int | None = None
     tool_calls: int = 0
     approved_once: set[str] = field(default_factory=set)
     handoff_output: Any = None
@@ -157,6 +158,16 @@ class AgentRun:
     #: Set when a limit stops the run, so the engine can raise it even if the framework swallowed it.
     aborted: Exception | None = None
     run_id: int = field(default_factory=lambda: next(_RUN_IDS))
+
+    def record_usage(self, input_tokens: Any, output_tokens: Any) -> None:
+        """Add the tokens of one model call and stop the run once maxTokensPerRun is passed."""
+        self.usage.input_tokens += int(input_tokens or 0)
+        self.usage.output_tokens += int(output_tokens or 0)
+        used = self.usage.input_tokens + self.usage.output_tokens
+        if self.max_tokens is not None and used > self.max_tokens and self.aborted is None:
+            self.trace.add("limit", "maxTokensPerRun", agent=self.agent, run=self.run_id, used=used, limit=self.max_tokens)
+            self.aborted = LimitExceeded(f"agent {self.agent!r} exceeded maxTokensPerRun={self.max_tokens} (used {used})")
+            raise self.aborted
 
     def tool_results(self) -> list[dict[str, Any]]:
         """Tool results recorded during this run, oldest first."""

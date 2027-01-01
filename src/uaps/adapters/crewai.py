@@ -33,7 +33,7 @@ SUPPORT = {
     "agent.instructions": S.NATIVE, "agent.model": S.NATIVE, "agent.tools.native": S.NATIVE, "agent.tools.mcp": S.NATIVE,
     "agent.structured-output": S.EMULATED, "agent.handoffs": S.EMULATED, "agent.skills": S.EMULATED,
     "agent.guardrails": S.EMULATED, "tool.approval": S.EMULATED, "tool.http": S.EMULATED,
-    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.NOT_ENFORCED,
+    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED,
     "permissions.network": S.NOT_ENFORCED, "permissions.filesystem": S.NOT_ENFORCED,
     "agent.strategy.plan-and-execute": S.EMULATED,
     "workflow.sequential": S.EMULATED, "workflow.parallel": S.EMULATED, "workflow.conditional": S.EMULATED,
@@ -49,8 +49,8 @@ NOTES = {
     "agent.guardrails": "built-in guardrails run in the UAPS runtime, not as task guardrails",
     "tool.approval": "the UAPS tool wrapper asks for approval before the call",
     "limits.max-tool-calls": "counted by the tool wrapper; max_iter is also set",
-    "limits.max-tokens": "usage is recorded but not enforced",
-    "permissions.network": "CrewAI has no network sandbox",
+    "limits.max-tokens": "CrewAI reports usage for the whole kickoff, so the limit is checked when the agent finishes: a run over maxTokensPerRun fails, but the tokens are already spent",
+    "permissions.network": "HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and CrewAI itself are not sandboxed",
     "permissions.filesystem": "CrewAI has no filesystem sandbox",
     "agent.strategy.plan-and-execute": "treated as tool-loop; CrewAI planning is not turned on",
     "workflow.sequential": "workflows run in the UAPS reference runtime; each agent step is one single-task crew",
@@ -102,6 +102,8 @@ def _scripted_llm(script: Script, run: AgentRun, tools: list[PortableTool]) -> A
     class ScriptedLLM(BaseLLM):
         def call(self, messages: Any, tools: Any = None, callbacks: Any = None, available_functions: Any = None,
                  from_task: Any = None, from_agent: Any = None, response_model: Any = None) -> str:
+            if script.usage:
+                run.record_usage(*script.usage)
             if not pending:
                 turn = script.next(run)
                 if isinstance(turn, Final):
@@ -162,9 +164,8 @@ class CrewAIExecutor:
         crew = Crew(agents=[crew_agent], tasks=[task], process=Process.sequential, verbose=False)
         out = await asyncio.to_thread(crew.kickoff)
         tu = getattr(out, "token_usage", None)
-        if tu is not None and self.script is None:
-            run.usage.input_tokens += getattr(tu, "prompt_tokens", 0) or 0
-            run.usage.output_tokens += getattr(tu, "completion_tokens", 0) or 0
+        if tu is not None and self.script is None:  # CrewAI reports real usage for the whole kickoff
+            run.record_usage(getattr(tu, "prompt_tokens", 0) or 0, getattr(tu, "completion_tokens", 0) or 0)
         return out.raw
 
 

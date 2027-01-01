@@ -147,9 +147,22 @@ def _as_async(fn: ToolImpl) -> Callable[[dict[str, Any]], Awaitable[Any]]:
     return call
 
 
-def _http_impl(method: str, url: str, auth: str | None) -> Callable[[dict[str, Any]], Awaitable[Any]]:
+def host_allowed(host: str, allow: list[str]) -> bool:
+    """Whether ``host`` matches permissions.network.allow: exact names, or ``*.example.com`` for subdomains."""
+    host = (host or "").lower().rstrip(".")
+    for a in allow:
+        a = a.lower().rstrip(".")
+        if a == "*" or host == a or (a.startswith("*.") and (host.endswith(a[1:]) or host == a[2:])):
+            return True
+    return False
+
+
+def _http_impl(method: str, url: str, auth: str | None, allow: list[str] | None = None) -> Callable[[dict[str, Any]], Awaitable[Any]]:
     def do(args: dict[str, Any]) -> Any:
         target = url.format(**{k: urllib.parse.quote(str(v)) for k, v in args.items()})
+        host = urllib.parse.urlsplit(target).hostname or ""
+        if allow is not None and not host_allowed(host, allow):
+            raise ToolCallError("NETWORK_DENIED", f"{host} is not in the agent's permissions.network.allow")
         data = None
         headers = {"Accept": "application/json", "User-Agent": "uaps"}
         if method in ("GET", "DELETE"):
@@ -236,7 +249,8 @@ def agent_tools(
                 impl = _as_async(load_python_callable(bundle, ts.implementation.python, t.path))  # type: ignore[union-attr]
             else:
                 h = ts.implementation.http  # type: ignore[union-attr]
-                impl = _http_impl(h.method, h.url, h.auth)
+                net = agent.doc.spec.permissions.network
+                impl = _http_impl(h.method, h.url, h.auth, list(net.allow) if net is not None else None)
             out.append(PortableTool(
                 ref=binding.ref, name=safe_name(binding.ref), description=ts.description, input_schema=ts.input,
                 output_schema=ts.output, side_effects=rt.side_effects, approval=rt.approval, impl=impl,

@@ -139,7 +139,7 @@ uaps evaluate -t langgraph         # run the eval suites
 uaps conformance -t langgraph      # check the target against the spec
 ```
 
-How each framework supports each feature, and what cannot be translated, is in [docs/portability.md](docs/portability.md). Evaluation is described in [docs/evaluation.md](docs/evaluation.md) and target conformance in [docs/conformance.md](docs/conformance.md).
+How each framework supports each feature, and what cannot be translated, is in [docs/portability.md](docs/portability.md). Evaluation is described in [docs/evaluation.md](docs/evaluation.md) and target conformance in [docs/conformance.md](docs/conformance.md); to check a project against a real model, see [docs/live-runs.md](docs/live-runs.md).
 
 Every rule the validator applies has a stable code, listed in [SPECIFICATION.md](SPECIFICATION.md#9-validation-rules). The full command list is in [docs/cli.md](docs/cli.md), and the Constitution → Release stages in [docs/lifecycle.md](docs/lifecycle.md).
 

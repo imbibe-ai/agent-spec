@@ -21,7 +21,7 @@ ALL_EMULATED = {
     "agent.tools.mcp": Support.NATIVE, "agent.structured-output": Support.NATIVE, "agent.handoffs": Support.EMULATED,
     "agent.skills": Support.EMULATED, "agent.guardrails": Support.EMULATED, "tool.approval": Support.EMULATED,
     "tool.http": Support.EMULATED, "limits.max-tool-calls": Support.EMULATED, "limits.timeout": Support.EMULATED,
-    "limits.max-tokens": Support.NOT_ENFORCED, "permissions.network": Support.NOT_ENFORCED,
+    "permissions.network": Support.NOT_ENFORCED,
     "permissions.filesystem": Support.NOT_ENFORCED, "agent.strategy.plan-and-execute": Support.EMULATED,
     "workflow.sequential": Support.NATIVE, "workflow.parallel": Support.NATIVE, "workflow.conditional": Support.NATIVE,
     "workflow.loop": Support.NATIVE, "workflow.human": Support.NATIVE, "workflow.subworkflow": Support.NATIVE,
@@ -41,6 +41,8 @@ class ScriptedExecutor:
         by_ref = {t.ref: t for t in tools}
         for _ in range(100):
             turn = self.script.next(run)
+            if self.script.usage:
+                run.record_usage(*self.script.usage)
             if isinstance(turn, Final):
                 return turn.output
             if isinstance(turn, Transfer):

@@ -11,7 +11,7 @@ Example::
         "researcher": [Call("tool:citation-formatter", {"title": "T", "authors": ["A"], "year": 2024}),
                        Final({"papers": []})],
         "writer": lambda run: Final({"summary": "…"}),
-    })
+    }, usage=(120, 30))   # optional: tokens each model call reports
 """
 from __future__ import annotations
 
@@ -43,9 +43,12 @@ Policy = Union[list[Turn], Callable[[AgentRun], Turn]]
 
 
 class Script:
-    def __init__(self, policies: dict[str, Policy], *, default: Callable[[AgentRun], Turn] | None = None):
+    def __init__(self, policies: dict[str, Policy], *, default: Callable[[AgentRun], Turn] | None = None,
+                 usage: tuple[int, int] | None = None):
         self.policies = policies
         self.default = default
+        #: Tokens (input, output) each scripted model call reports, through each framework's own usage fields.
+        self.usage = usage
 
     def next(self, run: AgentRun) -> Turn:
         p = self.policies.get(run.agent)

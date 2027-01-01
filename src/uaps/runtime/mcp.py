@@ -42,13 +42,15 @@ class McpPool:
                     tok = secret(srv.auth.token)
                     if tok:
                         headers["Authorization"] = f"Bearer {tok}"
-                if hasattr(sh, "streamablehttp_client"):  # mcp 1.x
-                    streams = await self._stack.enter_async_context(sh.streamablehttp_client(srv.url or "", headers=headers))
-                else:  # mcp 2.x: headers go on an httpx client
-                    import httpx2  # type: ignore[import-not-found]
-
-                    client = await self._stack.enter_async_context(httpx2.AsyncClient(headers=headers))
+                if hasattr(sh, "streamable_http_client"):  # mcp >= 1.24 (httpx) and 2.x (httpx2): headers go on the client
+                    try:
+                        import httpx2 as httpx_mod  # type: ignore[import-not-found]
+                    except ImportError:
+                        import httpx as httpx_mod
+                    client = await self._stack.enter_async_context(httpx_mod.AsyncClient(headers=headers))
                     streams = await self._stack.enter_async_context(sh.streamable_http_client(srv.url or "", http_client=client))
+                else:  # older mcp 1.x
+                    streams = await self._stack.enter_async_context(sh.streamablehttp_client(srv.url or "", headers=headers))
                 read, write = streams[0], streams[1]
             session = await self._stack.enter_async_context(ClientSession(read, write))
             await session.initialize()

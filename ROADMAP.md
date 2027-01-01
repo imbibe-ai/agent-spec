@@ -9,7 +9,7 @@
 | 4. SDK + validator | #5 | `uaps` package, Pydantic models, 60 validation rules with codes |
 | 5. CLI + scaffolding | #6 | `uaps init`, `add-*`, `new-spec`, `validate`, `status`; lifecycle templates |
 | 6. Adapters | #7 | LangGraph, OpenAI Agents SDK, CrewAI, Google ADK; portability matrix; build reports |
-| 7. Evaluation | #8 | `uaps evaluate`, built-in metrics, budgets, baselines, reports; conformance suite (27/27 on all four) |
+| 7. Evaluation | #8 | `uaps evaluate`, built-in metrics, budgets, baselines, reports; conformance suite (27 scenarios at the time, 29 now, passing on all four) |
 | 8. Examples | #9 | research-assistant, docs-qa (RAG), refund-approvals (human in the loop); getting-started guide |
 
 The MVP scope below was exceeded in one place: CrewAI and Google ADK targets, planned for v0.2, are in the MVP because the shared runtime made them cheap and the conformance suite keeps them honest.
@@ -53,7 +53,7 @@ The smallest release that is useful on its own and proves the idea:
 
 ## After the MVP
 
-- **v0.2:** promptfoo and RAGAS runner plugins; Spec Kit preset adding Evaluate and Release stages; Policy kind; native workflow mapping for ADK 2 graph workflows and CrewAI Flows where they can express the step semantics; enforcing `maxTokensPerRun`.
+- **v0.2:** promptfoo and RAGAS runner plugins; Spec Kit preset adding Evaluate and Release stages; Policy kind; native workflow mapping for ADK 2 graph workflows and CrewAI Flows where they can express the step semantics. (`maxTokensPerRun` is enforced since the v0.1 follow-up.)
 - **v0.3:** Pipeline (RAG) and Deployment kinds; Docker and Kubernetes templates; A2A Agent Card generation; Oracle Agent Spec export with round-trip tests.
 - **v1.0:** Stable `v1` apiVersion, deprecation policy modeled on MCP's (minimum 12 months), independent governance.
 

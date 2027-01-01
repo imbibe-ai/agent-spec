@@ -34,7 +34,7 @@ SUPPORT = {
     "agent.instructions": S.NATIVE, "agent.model": S.NATIVE, "agent.tools.native": S.NATIVE, "agent.tools.mcp": S.NATIVE,
     "agent.structured-output": S.EMULATED, "agent.handoffs": S.EMULATED, "agent.skills": S.EMULATED,
     "agent.guardrails": S.EMULATED, "tool.approval": S.EMULATED, "tool.http": S.EMULATED,
-    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.NOT_ENFORCED,
+    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED,
     "permissions.network": S.NOT_ENFORCED, "permissions.filesystem": S.NOT_ENFORCED,
     "agent.strategy.plan-and-execute": S.EMULATED,
     "workflow.sequential": S.NATIVE, "workflow.parallel": S.NATIVE, "workflow.conditional": S.EMULATED,
@@ -49,8 +49,8 @@ NOTES = {
     "agent.guardrails": "built-in guardrails run in the UAPS runtime around the agent",
     "tool.approval": "the UAPS tool wrapper asks for approval before the call",
     "limits.max-tool-calls": "counted by the tool wrapper; recursion_limit is also set",
-    "limits.max-tokens": "usage is recorded but not enforced",
-    "permissions.network": "LangGraph has no network sandbox",
+    "limits.max-tokens": "each model call's usage_metadata is recorded by a callback and the run stops once maxTokensPerRun is passed",
+    "permissions.network": "HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and LangGraph itself are not sandboxed",
     "permissions.filesystem": "LangGraph has no filesystem sandbox",
     "agent.strategy.plan-and-execute": "treated as tool-loop",
     "workflow.conditional": "evaluated inside the step's node; a skipped node still runs and records status skipped, so joins behave the same",
@@ -104,15 +104,36 @@ def _scripted_chat_model(script: Script, run: AgentRun, tools: list[PortableTool
 
         def _generate(self, messages: Any, stop: Any = None, run_manager: Any = None, **kw: Any) -> ChatResult:
             turn = script.next(run)
+            i, o = script.usage or (0, 0)
+            usage = {"input_tokens": i, "output_tokens": o, "total_tokens": i + o}
             if isinstance(turn, Final):
-                msg = AIMessage(content=final_text(turn.output))
+                msg = AIMessage(content=final_text(turn.output), usage_metadata=usage)
             elif isinstance(turn, Transfer):
-                msg = AIMessage(content="", tool_calls=[{"name": f"transfer_to_{turn.agent.replace('-', '_')}", "args": {"message": turn.message}, "id": f"c{next(_ids)}"}])
+                msg = AIMessage(content="", usage_metadata=usage,
+                                tool_calls=[{"name": f"transfer_to_{turn.agent.replace('-', '_')}", "args": {"message": turn.message}, "id": f"c{next(_ids)}"}])
             else:
-                msg = AIMessage(content="", tool_calls=[{"name": names.get(c.tool, c.tool), "args": c.args, "id": f"c{next(_ids)}"} for c in Script.calls(turn)])
+                msg = AIMessage(content="", usage_metadata=usage,
+                                tool_calls=[{"name": names.get(c.tool, c.tool), "args": c.args, "id": f"c{next(_ids)}"} for c in Script.calls(turn)])
             return ChatResult(generations=[ChatGeneration(message=msg)])
 
     return ScriptedChatModel()
+
+
+def _usage_callback(run: AgentRun) -> Any:
+    """Record each model call's tokens as it ends, so maxTokensPerRun stops the run between calls."""
+    from langchain_core.callbacks import AsyncCallbackHandler
+
+    class UsageCallback(AsyncCallbackHandler):
+        raise_error = True  # a LimitExceeded must stop the graph, not be logged and ignored
+
+        async def on_llm_end(self, response: Any, **kw: Any) -> None:
+            for gens in response.generations:
+                for g in gens:
+                    um = getattr(getattr(g, "message", None), "usage_metadata", None) or {}
+                    if um:
+                        run.record_usage(um.get("input_tokens", 0), um.get("output_tokens", 0))
+
+    return UsageCallback()
 
 
 _PROVIDERS = {
@@ -162,11 +183,8 @@ class LangGraphExecutor:
                                        prompt=agent_io.system_instructions(self.bundle, agent, json_output=True), name=agent.name.replace("-", "_"))
         limits = agent.doc.spec.permissions.limits
         recursion = 2 * (limits.max_tool_calls or 20) + 5 if limits else 45
-        result = await graph.ainvoke({"messages": [HumanMessage(content=message)]}, {"recursion_limit": recursion})
-        for m in result["messages"]:
-            um = getattr(m, "usage_metadata", None) or {}
-            run.usage.input_tokens += int(um.get("input_tokens", 0) or 0)
-            run.usage.output_tokens += int(um.get("output_tokens", 0) or 0)
+        result = await graph.ainvoke({"messages": [HumanMessage(content=message)]},
+                                     {"recursion_limit": recursion, "callbacks": [_usage_callback(run)]})
         content = result["messages"][-1].content
         return content if isinstance(content, str) else "".join(p.get("text", "") for p in content if isinstance(p, dict))
 

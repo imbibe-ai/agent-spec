@@ -29,7 +29,7 @@ SUPPORT = {
     "agent.instructions": S.NATIVE, "agent.model": S.NATIVE, "agent.tools.native": S.NATIVE, "agent.tools.mcp": S.NATIVE,
     "agent.structured-output": S.EMULATED, "agent.handoffs": S.NATIVE, "agent.skills": S.EMULATED,
     "agent.guardrails": S.EMULATED, "tool.approval": S.EMULATED, "tool.http": S.EMULATED,
-    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.NOT_ENFORCED,
+    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED,
     "permissions.network": S.NOT_ENFORCED, "permissions.filesystem": S.NOT_ENFORCED,
     "agent.strategy.plan-and-execute": S.EMULATED,
     "workflow.sequential": S.EMULATED, "workflow.parallel": S.EMULATED, "workflow.conditional": S.EMULATED,
@@ -44,8 +44,8 @@ NOTES = {
     "agent.guardrails": "built-in guardrails run in the UAPS runtime, not as ADK callbacks",
     "tool.approval": "the UAPS tool wrapper asks for approval before the call",
     "limits.max-tool-calls": "counted by the tool wrapper; RunConfig.max_llm_calls is also set",
-    "limits.max-tokens": "usage is recorded but not enforced",
-    "permissions.network": "ADK has no network sandbox",
+    "limits.max-tokens": "each model response's usage_metadata is recorded in after_model_callback and the run stops once maxTokensPerRun is passed",
+    "permissions.network": "HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and ADK itself are not sandboxed",
     "permissions.filesystem": "ADK has no filesystem sandbox",
     "agent.strategy.plan-and-execute": "treated as tool-loop; ADK planners are not configured",
     "workflow.sequential": "workflows run in the UAPS reference runtime; each agent step is one ADK Runner",
@@ -91,8 +91,9 @@ def _scripted_llm(script: Script, run: AgentRun, tools: list[PortableTool]) -> A
                 parts = [types.Part(function_call=types.FunctionCall(id=f"c{next(_ids)}", name="transfer_to_agent", args={"agent_name": adk_name(turn.agent)}))]
             else:
                 parts = [types.Part(function_call=types.FunctionCall(id=f"c{next(_ids)}", name=names.get(c.tool, c.tool), args=c.args)) for c in Script.calls(turn)]
+            i, o = script.usage or (0, 0)
             yield LlmResponse(content=types.Content(role="model", parts=parts), turn_complete=True,
-                              usage_metadata=types.GenerateContentResponseUsageMetadata(prompt_token_count=0, candidates_token_count=0, total_token_count=0))
+                              usage_metadata=types.GenerateContentResponseUsageMetadata(prompt_token_count=i, candidates_token_count=o, total_token_count=i + o))
 
     return ScriptedLlm(model="uaps-scripted")
 
@@ -133,8 +134,16 @@ class GoogleADKExecutor:
         kw: dict[str, Any] = {}
         if gen is not None:
             kw["generate_content_config"] = gen
+        def after_model(callback_context: Any, llm_response: Any, _run: AgentRun = built.get("__root__", run)) -> None:
+            um = getattr(llm_response, "usage_metadata", None)
+            if um is not None:
+                _run.record_usage(um.prompt_token_count or 0, um.candidates_token_count or 0)
+            return None
+
+        built.setdefault("__root__", run)  # handed-off agents count against the run that started them
         adk = LlmAgent(name=adk_name(agent.name), description=agent.doc.spec.role, model=model,
-                       instruction=lambda ctx, _t=text: _t, tools=[_tool(t, run) for t in tools], **kw)
+                       instruction=lambda ctx, _t=text: _t, tools=[_tool(t, run) for t in tools],
+                       after_model_callback=after_model, **kw)
         built[agent.name] = (adk, run)
         subs = []
         for h in agent.doc.spec.agent_handoffs():
@@ -163,10 +172,6 @@ class GoogleADKExecutor:
         final, author = None, None
         async for event in runner.run_async(user_id="uaps", session_id=session.id,
                                             new_message=types.Content(role="user", parts=[types.Part(text=message)]), run_config=cfg):
-            um = getattr(event, "usage_metadata", None)
-            if um is not None:
-                run.usage.input_tokens += um.prompt_token_count or 0
-                run.usage.output_tokens += um.candidates_token_count or 0
             if event.is_final_response() and event.content and event.content.parts:
                 text = "".join(p.text or "" for p in event.content.parts)
                 if text:
@@ -175,7 +180,7 @@ class GoogleADKExecutor:
                 raise RunError(f"ADK: {event.error_message}")
         if final is None:
             raise RunError(f"agent {agent.name!r} produced no final answer")
-        by_adk = {adk_name(n): n for n in built}
+        by_adk = {adk_name(n): n for n in built if n != "__root__"}
         last = by_adk.get(author or "", agent.name)
         if last != agent.name:
             run.trace.add("handoff", last, agent=agent.name)

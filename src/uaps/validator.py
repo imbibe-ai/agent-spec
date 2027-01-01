@@ -172,6 +172,18 @@ class _Checker:
             binding = la.doc.spec.tool_bindings()[i]
             if not self._tool_ref(binding.ref, f, loc + ("/ref" if not isinstance(t, str) else "")):
                 continue
+            net = a.permissions.network
+            rb = Ref.parse(binding.ref)
+            if net is not None and rb.kind == "tool" and rb.name in self.b.tools:
+                impl = self.b.tools[rb.name].doc.spec.implementation
+                if hasattr(impl, "http"):
+                    import urllib.parse
+
+                    from .runtime.tools import host_allowed
+
+                    host = urllib.parse.urlsplit(impl.http.url.split("{")[0] if "://{" in impl.http.url else impl.http.url).hostname or ""  # type: ignore[union-attr]
+                    if host and not host_allowed(host, list(net.allow)):
+                        self.d.warning("AS223", f"tool {rb.name!r} calls {host}, which agent {la.name!r} does not allow in permissions.network.allow; calls will fail with NETWORK_DENIED", f, loc)
             if binding.approval:
                 r = Ref.parse(binding.ref)
                 own = "never"
