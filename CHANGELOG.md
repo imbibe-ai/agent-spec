@@ -5,6 +5,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- Build targets (Phase 6) for **LangGraph**, the **OpenAI Agents SDK**, **CrewAI** and **Google ADK**, as entry-point plugins with per-feature support tables, portability checks (AS700–AS703), `agent-spec build`, `run`, `targets`, `portability` and `validate --target`. Build folders include the project, `app.py`, `requirements.txt`, a Dockerfile and a build report. docs/portability.md and docs/adapters.md.
+- `agent_spec.runtime`: the reference runtime (workflow steps, human steps, state, expressions, error policies), the portable tool layer (input validation, effective approvals, call limits, tracing), built-in guardrails (`builtin/pii-redaction`, `builtin/no-secrets`), an MCP client (stdio and streamable HTTP, mcp 1.x and 2.x), and scripted models that run every target offline.
+- A scripted `reference` target used by tests and offline evaluation.
 - `agent-spec` CLI (Phase 5, Typer): `init`, `add-agent`, `add-tool`, `add-skill`, `add-workflow`, `add-eval`, `new-spec`, `validate` (text or JSON, `--strict`), `status`, `explain`, `schema show|export`. Scaffolded projects validate with no warnings; edits keep comments (ruamel.yaml).
 - Lifecycle templates for every stage (constitution, spec, clarify, plan, tasks, release) and `agent_spec.lifecycle.status()`; docs/lifecycle.md and docs/cli.md.
 - Python SDK `agent_spec` (Phase 4): loader with discovery by `apiVersion` and `kind`, Pydantic v2 models for every kind, typed references, the `${{ }}` expression language, workflow graph helpers, effective-approval policy, and a validator with stable diagnostic codes `AS001`–`AS600`.

@@ -186,22 +186,37 @@ def new_spec(
 
 # ---------------------------------------------------------------- validate / status
 
+def _adapter(name: str):
+    from .adapters import UnknownTarget, get_adapter
+
+    try:
+        return get_adapter(name)
+    except UnknownTarget as e:
+        _fail(e)
+
+
 @app.command()
 def validate(
     path: Optional[Path] = typer.Argument(None, help="Project folder (default: nearest agent-project.yaml)."),
     output: str = typer.Option("text", "--format", help="text or json."),
     strict: bool = typer.Option(False, help="Treat warnings as errors."),
     quiet: bool = typer.Option(False, "-q", "--quiet", help="Print errors only."),
+    target: Optional[str] = typer.Option(None, help="Also check portability to this build target."),
+    verbose: bool = typer.Option(False, "-v", "--verbose", help="Also print info diagnostics (emulated features)."),
 ) -> None:
     """Validate the project: schemas, cross-references, workflows, evals and security rules."""
     root = _root(path) if path is None or not (path / "agent-project.yaml").is_file() else path.resolve()
     report = run_validate(root)
+    if target and report.bundle.manifest is not None:
+        report.diagnostics.extend(_adapter(target).check(report.bundle))
     failed = bool(report.errors) or (strict and bool(report.warnings))
     if output == "json":
         typer.echo(json.dumps(report.to_dict(), indent=2))
         raise typer.Exit(1 if failed else 0)
     for d in report.diagnostics:
         if quiet and d.severity is not Severity.ERROR:
+            continue
+        if d.severity is Severity.INFO and not verbose:
             continue
         colour = {"error": "red", "warning": "yellow"}.get(d.severity.value)
         typer.secho(d.format(root), fg=colour)
@@ -240,6 +255,91 @@ def explain(code: str = typer.Argument(..., help="A diagnostic code such as AS30
     if code not in CODES:
         _fail(ValueError(f"unknown code {code}; codes are AS001 to AS600, listed in SPECIFICATION.md section 9"))
     typer.echo(f"{code}: {CODES[code]}\nSee SPECIFICATION.md section 9 (https://github.com/imbibe-ai/agent-spec/blob/master/SPECIFICATION.md#9-validation-rules).")
+
+
+# ---------------------------------------------------------------- targets
+
+@app.command()
+def targets() -> None:
+    """List build targets and whether their framework is installed."""
+    from .adapters import all_adapters
+
+    for a in all_adapters():
+        state = "installed" if a.available() else f"not installed: pip install 'agent-spec[{a.extra}]'"
+        typer.echo(f"{a.name:<14} {a.title:<20} {state}")
+
+
+@app.command()
+def portability(markdown: bool = typer.Option(False, help="Print the Markdown table used in docs/portability.md.")) -> None:
+    """Show how each build target supports each portable feature."""
+    from .adapters import FEATURES, all_adapters
+    from .adapters.portability import matrix_markdown
+
+    adapters = all_adapters()
+    if markdown:
+        typer.echo(matrix_markdown(adapters), nl=False)
+        return
+    typer.echo(f"{'feature':<34}" + "".join(f"{a.name:<15}" for a in adapters))
+    for f in FEATURES:
+        typer.echo(f"{f:<34}" + "".join(f"{a.support_for(f).value:<15}" for a in adapters))
+
+
+@app.command()
+def build(
+    target: str = typer.Option(..., "--target", "-t", help="langgraph, openai-agents, crewai or google-adk."),
+    path: Optional[Path] = typer.Option(None, "--project"),
+    out: Optional[Path] = typer.Option(None, help="Output folder (default: build/<target>)."),
+) -> None:
+    """Validate, check portability and write a runnable build for one framework."""
+    from .adapters import BuildError
+
+    root = _root(path)
+    adapter = _adapter(target)
+    try:
+        result = adapter.build(load_project(root), out)
+    except BuildError as e:
+        for d in e.diagnostics:
+            if d.severity is not Severity.INFO:
+                typer.secho(d.format(root), fg="red" if d.severity is Severity.ERROR else "yellow")
+        typer.secho(f"✗ build for {target} failed: {len(e.diagnostics.errors)} error(s)", fg="red")
+        raise typer.Exit(1)
+    for d in result.diagnostics:
+        if d.severity is not Severity.INFO or d.code == "AS701":
+            typer.secho(d.format(root), fg="yellow" if d.severity is Severity.WARNING else None)
+    typer.secho(f"✓ built {target} in {_rel(result.out_dir, root)}", fg="green")
+    typer.echo(f"  report: {_rel(result.out_dir / 'BUILD_REPORT.md', root)}")
+    typer.echo(f"  run:    python {_rel(result.out_dir / 'app.py', root)} '{{...}}'")
+    if not adapter.available():
+        typer.echo(f"  note: {adapter.title} is not installed here: pip install 'agent-spec[{adapter.extra}]'")
+
+
+@app.command()
+def run(
+    ref: Optional[str] = typer.Argument(None, help="agent:<name> or workflow:<name> (default: the entrypoint)."),
+    target: str = typer.Option(..., "--target", "-t", help="Framework to run on."),
+    input: str = typer.Option("{}", "--input", "-i", help="JSON input."),
+    env: Optional[str] = typer.Option(None, help="Environment from the manifest (default: the first one)."),
+    yes: bool = typer.Option(False, "--yes", help="Approve every request (trusted local runs only)."),
+    no_input: bool = typer.Option(False, "--no-input", help="Deny every approval instead of asking."),
+    path: Optional[Path] = typer.Option(None, "--project"),
+) -> None:
+    """Run an agent or workflow on a framework with the project's real models."""
+    from .runtime.context import RunError, approve_all, console_approvals, deny_all
+
+    root = _root(path)
+    bundle = load_project(root)
+    report = run_validate(bundle)
+    if report.errors:
+        _fail(ValueError(f"the project has {len(report.errors)} validation error(s); run agent-spec validate"))
+    adapter = _adapter(target)
+    if not adapter.available():
+        _fail(ValueError(f"{adapter.title} is not installed: pip install 'agent-spec[{adapter.extra}]'"))
+    handler = approve_all if yes else deny_all if no_input else console_approvals
+    try:
+        result = adapter.run(bundle, ref, json.loads(input), environment=env or next(iter(bundle.project.spec.environments), None), approvals=handler)
+    except RunError as e:
+        _fail(e)
+    typer.echo(json.dumps(result.output, indent=2, default=str))
 
 
 # ---------------------------------------------------------------- schema

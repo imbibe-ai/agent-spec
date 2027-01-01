@@ -35,7 +35,7 @@ class ProjectCopy:
     def edit(self, rel: str, fn: Callable[[Any], Any]) -> None:
         doc = self.read(rel)
         out = fn(doc)
-        self.write(rel, doc if out is None else out)
+        self.write(rel, out if isinstance(out, str) else doc)
 
     def codes(self) -> list[str]:
         import agent_spec

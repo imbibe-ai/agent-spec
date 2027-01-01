@@ -17,7 +17,7 @@
 
 It is **not** another agent runtime. It composes the open standards that already exist and adds only what none of them cover.
 
-> **Status: pre-alpha.** The `v1alpha1` specification, schemas, Python SDK, validator and CLI are here. Framework adapters and the evaluation runner are arriving phase by phase; see the [roadmap](ROADMAP.md). Nothing is published to PyPI yet.
+> **Status: pre-alpha.** The `v1alpha1` specification, schemas, Python SDK, validator, CLI and build targets for LangGraph, the OpenAI Agents SDK, CrewAI and Google ADK are here. The evaluation runner is arriving next; see the [roadmap](ROADMAP.md). Nothing is published to PyPI yet.
 
 ## Why
 
@@ -116,7 +116,13 @@ agent-spec add-skill literature-review --agent researcher
 agent-spec add-workflow research --agents researcher,assistant --approval
 agent-spec validate
 agent-spec status
+
+pip install -e ".[langgraph]"            # or openai-agents, crewai, google-adk
+agent-spec build --target langgraph      # writes build/langgraph/ and a build report
+agent-spec run --target langgraph --input '{"message": "hi"}'
 ```
+
+How each framework supports each feature, and what cannot be translated, is in [docs/portability.md](docs/portability.md).
 
 Every rule the validator applies has a stable code, listed in [SPECIFICATION.md](SPECIFICATION.md#9-validation-rules). The full command list is in [docs/cli.md](docs/cli.md), and the Constitution → Release stages in [docs/lifecycle.md](docs/lifecycle.md).
 

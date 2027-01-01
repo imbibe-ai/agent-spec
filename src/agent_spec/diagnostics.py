@@ -151,4 +151,9 @@ CODES: dict[str, str] = {
     "AS502": "Secret is not listed by any environment",
     # Skills
     "AS600": "Skill requires a tool the agent does not bind",
+    # Build targets
+    "AS700": "The build target does not support a feature the project uses",
+    "AS701": "The build target emulates a feature the project uses",
+    "AS702": "The build target cannot enforce a declared permission",
+    "AS703": "The build target is not listed in the manifest's targets",
 }

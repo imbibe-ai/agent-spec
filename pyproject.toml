@@ -32,9 +32,20 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+mcp = ["mcp>=1.0"]
+langgraph = ["langgraph>=1.0", "langchain-core>=1.0"]
+openai-agents = ["openai-agents>=0.30"]
+crewai = ["crewai>=1.0"]
+google-adk = ["google-adk>=2.0"]
 
 [project.scripts]
 agent-spec = "agent_spec.cli:app"
+
+[project.entry-points."agent_spec.adapters"]
+langgraph = "agent_spec.adapters.langgraph:LangGraphAdapter"
+openai-agents = "agent_spec.adapters.openai_agents:OpenAIAgentsAdapter"
+crewai = "agent_spec.adapters.crewai:CrewAIAdapter"
+google-adk = "agent_spec.adapters.google_adk:GoogleADKAdapter"
 
 [project.urls]
 Homepage = "https://github.com/imbibe-ai/agent-spec"

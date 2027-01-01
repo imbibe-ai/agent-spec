@@ -106,7 +106,7 @@ def test_rule(project, code, rel, mutate):
 def test_every_code_has_a_test():
     tested = {c[0] for c in CASES} | {
         "AS010",  # test_loader.test_missing_manifest
-        "AS011", "AS012", "AS220", "AS102", "AS103", "AS104", "AS405", "AS406", "AS600",  # below / test_loader
+        "AS011", "AS012", "AS220", "AS700", "AS701", "AS702", "AS703", "AS102", "AS103", "AS104", "AS405", "AS406", "AS600",  # below / test_loader
     }
     assert set(CODES) <= tested, sorted(set(CODES) - tested)
 

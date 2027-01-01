@@ -206,7 +206,7 @@ The portable feature set and each target's support are listed in [docs/portabili
 
 ## 9. Validation rules
 
-A conforming validator MUST report every rule below with its code. **Errors** make the project invalid; **warnings** do not.
+A conforming validator MUST report every rule below with its code. **Errors** make the project invalid; **warnings** do not. Codes `AS7xx` come from a build target's check (`agent-spec validate --target` and `agent-spec build`).
 
 | Code | Severity | Rule |
 |---|---|---|
@@ -263,6 +263,10 @@ A conforming validator MUST report every rule below with its code. **Errors** ma
 | `AS501` | warning | Environment variable is not defined in any environment |
 | `AS502` | warning | Secret is not listed by any environment |
 | `AS600` | warning | Skill requires a tool the agent does not bind |
+| `AS700` | error | The build target does not support a feature the project uses |
+| `AS701` | info | The build target emulates a feature the project uses |
+| `AS702` | warning | The build target cannot enforce a declared permission |
+| `AS703` | warning | The build target is not listed in the manifest's targets |
 
 `AS101` is a warning for agents, tools, workflows and eval suites and an error for skills (reported as `AS103`), because Agent Skills requires it. `AS209` is a warning because the Pipeline kind is reserved but not defined in v1alpha1.
 
