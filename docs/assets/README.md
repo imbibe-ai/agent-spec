@@ -1,6 +1,6 @@
 # Brand assets
 
-- `banner.svg`: README banner in the Imbibe theme (Espresso Brown, Caramel, Cream, logo gradient, Roboto).
-- `imbibe-mark-placeholder.svg`: **placeholder** mark. It is not the official Imbibe AI logo. Replace it (and the copy embedded in `banner.svg`) with the official logo file when one is available.
+- `imbibe-ai-logo.png`: the official Imbibe AI logo (mark and wordmark), as supplied by Imbibe AI. Use it unchanged: don't redraw, recolor, stretch or add effects.
+- `banner.svg`: README title banner in the Imbibe theme. Its background (`#250100`) matches the logo's so they sit together.
 
-Palette: Espresso `#2B0B00`, Warm Brown `#6D2E12`, Caramel `#D47A2A`, Cream `#FFF6EC`; gradient `#00D4FF → #0066FF → #8B5CF6 → #D946EF`.
+Palette: Espresso `#2B0B00`, logo background `#250100`, Warm Brown `#6D2E12`, Caramel `#D47A2A`, Cream `#FFF6EC`; gradient `#00D4FF → #0066FF → #8B5CF6 → #D946EF`.
