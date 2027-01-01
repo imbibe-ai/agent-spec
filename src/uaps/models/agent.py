@@ -113,6 +113,7 @@ class AgentSpecBody(SpecModel):
     output: JsonSchema | None = None
     permissions: Permissions = Field(default_factory=Permissions)
     guardrails: list[Guardrail] = Field(default_factory=list)
+    policies: list[str] = Field(default_factory=list)
     a2a: A2AExpose | None = None
 
     def tool_bindings(self) -> list[ToolBinding]:

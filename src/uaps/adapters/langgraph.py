@@ -20,6 +20,7 @@ from .. import expressions as ex
 from ..loader import Loaded, ProjectBundle
 from ..models import Agent
 from ..models.workflow import Step
+from ..policy import effective_permissions
 from ..runtime import agent_io
 from ..runtime.context import AgentRun, ApprovalDecision, ApprovalRequest, RunError
 from ..runtime.engine import Engine
@@ -34,7 +35,7 @@ SUPPORT = {
     "agent.instructions": S.NATIVE, "agent.model": S.NATIVE, "agent.tools.native": S.NATIVE, "agent.tools.mcp": S.NATIVE,
     "agent.structured-output": S.EMULATED, "agent.handoffs": S.EMULATED, "agent.skills": S.EMULATED,
     "agent.guardrails": S.EMULATED, "tool.approval": S.EMULATED, "tool.http": S.EMULATED,
-    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED,
+    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED, "agent.memory.long-term": S.EMULATED,
     "permissions.network": S.NOT_ENFORCED, "permissions.filesystem": S.NOT_ENFORCED,
     "agent.strategy.plan-and-execute": S.EMULATED,
     "workflow.sequential": S.NATIVE, "workflow.parallel": S.NATIVE, "workflow.conditional": S.EMULATED,
@@ -42,6 +43,7 @@ SUPPORT = {
     "workflow.tool-step": S.NATIVE, "workflow.error-policy": S.EMULATED,
 }
 NOTES = {
+    "agent.memory.long-term": "remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)",
     "agent.structured-output": "the agent is asked for JSON in its final message and the runtime validates it; response_format is not used because it costs a second model call",
     "agent.handoffs": "a transfer_to_<agent> tool with return_direct runs the target agent and returns its answer",
     "agent.tools.mcp": "called through the UAPS MCP client (not langchain-mcp-adapters) and wrapped as StructuredTool",
@@ -181,7 +183,7 @@ class LangGraphExecutor:
             warnings.simplefilter("ignore")
             graph = create_react_agent(self._model(agent, run, tools), [_lc_tool(t, run) for t in tools],
                                        prompt=agent_io.system_instructions(self.bundle, agent, json_output=True), name=agent.name.replace("-", "_"))
-        limits = agent.doc.spec.permissions.limits
+        limits = effective_permissions(self.bundle, agent.doc).limits
         recursion = 2 * (limits.max_tool_calls or 20) + 5 if limits else 45
         result = await graph.ainvoke({"messages": [HumanMessage(content=message)]},
                                      {"recursion_limit": recursion, "callbacks": [_usage_callback(run)]})

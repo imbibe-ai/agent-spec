@@ -13,6 +13,7 @@ from typing import Any
 from ..loader import Loaded, ProjectBundle
 from ..models import Agent
 from ..refs import Ref
+from ..policy import effective_permissions
 from ..runtime import agent_io
 from ..runtime.context import AgentRun, RunError
 from ..runtime.engine import Engine
@@ -28,7 +29,7 @@ SUPPORT = {
     "agent.instructions": S.NATIVE, "agent.model": S.NATIVE, "agent.tools.native": S.NATIVE, "agent.tools.mcp": S.NATIVE,
     "agent.structured-output": S.NATIVE, "agent.handoffs": S.NATIVE, "agent.skills": S.EMULATED,
     "agent.guardrails": S.EMULATED, "tool.approval": S.EMULATED, "tool.http": S.EMULATED,
-    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED,
+    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED, "agent.memory.long-term": S.EMULATED,
     "permissions.network": S.NOT_ENFORCED, "permissions.filesystem": S.NOT_ENFORCED,
     "agent.strategy.plan-and-execute": S.EMULATED,
     "workflow.sequential": S.EMULATED, "workflow.parallel": S.EMULATED, "workflow.conditional": S.EMULATED,
@@ -36,6 +37,7 @@ SUPPORT = {
     "workflow.tool-step": S.EMULATED, "workflow.error-policy": S.EMULATED,
 }
 NOTES = {
+    "agent.memory.long-term": "remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)",
     "agent.tools.mcp": "MCP tools are called through the UAPS MCP client and exposed as FunctionTools, so approvals and limits apply the same way as on other targets",
     "agent.skills": "skill names and descriptions are added to the instructions; a load_skill function tool returns SKILL.md bodies",
     "agent.guardrails": "built-in guardrails run in the UAPS runtime around Runner.run, not as SDK guardrails",
@@ -193,7 +195,7 @@ class OpenAIAgentsExecutor:
 
         built: dict[str, Any] = {}
         sdk = self._build(engine, agent, tools, run, built)
-        limits = agent.doc.spec.permissions.limits
+        limits = effective_permissions(self.bundle, agent.doc).limits
         max_turns = (limits.max_tool_calls + 2) if limits and limits.max_tool_calls else 25
         result = await Runner.run(sdk, message, max_turns=max_turns, run_config=RunConfig(tracing_disabled=True), hooks=_usage_hooks(run))
         last = result.last_agent.name

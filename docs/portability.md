@@ -19,7 +19,7 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 | `agent.handoffs` Handing the conversation to another agent | emulated | native | emulated | native |
 | `agent.skills` Agent Skills (SKILL.md) with progressive disclosure | emulated | emulated | emulated | emulated |
 | `agent.guardrails` Input and output guardrails | emulated | emulated | emulated | emulated |
-| `agent.memory.long-term` Long-term memory stores | **no** | **no** | **no** | **no** |
+| `agent.memory.long-term` Long-term memory stores | emulated | emulated | emulated | emulated |
 | `agent.knowledge` Retrieval pipelines (knowledge) | **no** | **no** | **no** | **no** |
 | `agent.a2a-handoff` Handoffs to remote A2A agents | **no** | **no** | **no** | **no** |
 | `agent.a2a-expose` Publishing the agent over A2A | **no** | **no** | **no** | **no** |
@@ -31,18 +31,19 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 | `limits.max-tokens` permissions.limits.maxTokensPerRun | emulated | emulated | emulated | emulated |
 | `permissions.network` permissions.network.allow | not enforced | not enforced | not enforced | not enforced |
 | `permissions.filesystem` permissions.filesystem read/write scopes | not enforced | not enforced | not enforced | not enforced |
-| `workflow.sequential` Steps ordered by needs | native | emulated | emulated | emulated |
-| `workflow.parallel` Steps whose needs are met run in parallel | native | emulated | emulated | emulated |
+| `workflow.sequential` Steps ordered by needs | native | emulated | native | native |
+| `workflow.parallel` Steps whose needs are met run in parallel | native | emulated | native | native |
 | `workflow.conditional` Steps with when | emulated | emulated | emulated | emulated |
 | `workflow.loop` Steps with loop | emulated | emulated | emulated | emulated |
 | `workflow.human` Human approval and input steps | native | emulated | emulated | emulated |
-| `workflow.subworkflow` Steps that run another workflow | native | emulated | emulated | emulated |
+| `workflow.subworkflow` Steps that run another workflow | native | emulated | native | native |
 | `workflow.tool-step` Steps that call a tool directly | native | emulated | emulated | emulated |
 | `workflow.remote-agent` Steps that call a remote A2A agent | **no** | **no** | **no** | **no** |
 | `workflow.error-policy` onError retry and continue | emulated | emulated | emulated | emulated |
 
 ### LangGraph
 
+- `agent.memory.long-term`: remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)
 - `agent.structured-output`: the agent is asked for JSON in its final message and the runtime validates it; response_format is not used because it costs a second model call
 - `agent.handoffs`: a transfer_to_<agent> tool with return_direct runs the target agent and returns its answer
 - `agent.tools.mcp`: called through the UAPS MCP client (not langchain-mcp-adapters) and wrapped as StructuredTool
@@ -61,6 +62,7 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 
 ### OpenAI Agents SDK
 
+- `agent.memory.long-term`: remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)
 - `agent.tools.mcp`: MCP tools are called through the UAPS MCP client and exposed as FunctionTools, so approvals and limits apply the same way as on other targets
 - `agent.skills`: skill names and descriptions are added to the instructions; a load_skill function tool returns SKILL.md bodies
 - `agent.guardrails`: built-in guardrails run in the UAPS runtime around Runner.run, not as SDK guardrails
@@ -75,6 +77,7 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 
 ### CrewAI
 
+- `agent.memory.long-term`: remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)
 - `agent.instructions`: the role is CrewAI's role, the goal (or role) its goal, and the instructions its backstory
 - `agent.structured-output`: the task asks for JSON matching the output schema and the runtime validates it; output_pydantic is not used because it needs a Python model
 - `agent.handoffs`: emulated as a transfer_to_<agent> tool with result_as_answer; CrewAI delegation (allow_delegation) needs every agent in one crew
@@ -87,11 +90,16 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 - `permissions.network`: HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and CrewAI itself are not sandboxed
 - `permissions.filesystem`: CrewAI has no filesystem sandbox
 - `agent.strategy.plan-and-execute`: treated as tool-loop; CrewAI planning is not turned on
-- `workflow.sequential`: workflows run in the UAPS reference runtime; each agent step is one single-task crew
+- `workflow.sequential`: compiled to a CrewAI Flow: @start for steps without needs, @listen(and_(...)) for the rest; each agent step is one single-task crew
+- `workflow.subworkflow`: the step runs the other workflow as its own Flow
+- `workflow.conditional`: evaluated inside the step's Flow method; a skipped step still completes, so listeners behave the same
+- `workflow.loop`: repeated inside the step's Flow method
+- `workflow.error-policy`: retry and continue are handled inside the step's Flow method; a failed step stops the Flow's remaining steps
 - `workflow.human`: human steps call the approval handler you pass to run()
 
 ### Google ADK
 
+- `agent.memory.long-term`: remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)
 - `agent.structured-output`: ADK's output_schema turns off tools, so the agent is asked for JSON in its final message and the runtime validates it
 - `agent.tools.mcp`: called through the UAPS MCP client (not McpToolset) so approvals and limits apply the same way on every target
 - `agent.handoffs`: sub_agents with ADK's transfer_to_agent; a handoff cycle keeps only the first edge because ADK agents have one parent
@@ -103,12 +111,17 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 - `permissions.network`: HTTP tools from tools/*.yaml are refused unless their host is allowed; Python tools and ADK itself are not sandboxed
 - `permissions.filesystem`: ADK has no filesystem sandbox
 - `agent.strategy.plan-and-execute`: treated as tool-loop; ADK planners are not configured
-- `workflow.sequential`: workflows run in the UAPS reference runtime; each agent step is one ADK Runner
+- `workflow.sequential`: compiled to an ADK 2 graph Workflow: one FunctionNode per step, edges from needs, a JoinNode for each fan-in; each agent step is one ADK Runner
+- `workflow.subworkflow`: the step runs the other workflow as its own ADK graph Workflow
+- `workflow.conditional`: evaluated inside the step's node; a skipped node still runs and records status skipped, so joins behave the same
+- `workflow.loop`: repeated inside the step's node
+- `workflow.error-policy`: retry and continue are handled inside the step's node
 - `workflow.human`: human steps call the approval handler you pass to run()
 
 ## What cannot be translated, and why
 
-- **Long-term memory, knowledge and remote A2A agents** need kinds (Pipeline) or clients (A2A) that v1alpha1 does not define yet. Builds fail instead of silently dropping them.
-- **Workflows on the OpenAI Agents SDK, CrewAI and Google ADK** run in the UAPS reference runtime, with each agent step running natively in the framework. None of the three has a declarative graph that expresses `when` on expressions, human steps, state writes and joins the way SPECIFICATION.md §6 defines them. LangGraph does, so its workflows compile to a native `StateGraph`.
-- **Network and filesystem permissions** are declared but none of the four frameworks sandboxes them. Run builds inside a container or sandbox that enforces them.
-- **Token limits** are recorded, not enforced.
+- **Knowledge and remote A2A agents** need a kind (Pipeline) or a client (A2A) that v1alpha1 does not define yet. Builds fail instead of silently dropping them.
+- **Workflows:** LangGraph compiles them to a native `StateGraph`, Google ADK to an ADK 2 graph `Workflow` and CrewAI to a `Flow`; the OpenAI Agents SDK has no workflow graph, so its workflows run in the UAPS runtime with each agent step running natively. In every graph, `when`, `loop`, `onError` and state writes are evaluated inside each step's node, because none of the frameworks expresses them the way SPECIFICATION.md §6 defines them.
+- **Long-term memory** is emulated: each target gets `remember` and `recall` tools backed by the UAPS memory store, not the framework's own memory service, so memories carry over between targets.
+- **Network and filesystem permissions:** declared HTTP tools are checked against `network.allow`, but none of the four frameworks sandboxes Python code. Run builds inside a container or sandbox that enforces the rest.
+- **Token limits** are enforced between model calls, except on CrewAI, which reports usage only when the agent finishes.

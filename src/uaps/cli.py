@@ -171,6 +171,44 @@ def add_eval(
         _fail(e)
 
 
+@app.command("add-policy")
+def add_policy(
+    name: str,
+    description: Optional[str] = typer.Option(None, help="What the policy is for."),
+    agent: Optional[str] = typer.Option(None, help="Apply it to this agent."),
+    project: bool = typer.Option(False, "--all", help="Apply it to every agent (the manifest's spec.policies)."),
+    path: Optional[Path] = typer.Option(None, "--project"),
+    force: bool = False,
+) -> None:
+    """Add policies/<name>.yaml: permissions, denied tools and guardrails that tighten agents."""
+    root = _root(path)
+    try:
+        _echo_changes(scaffold.add_policy(root, name, description=description, agent=agent, project=project, force=force), root)
+    except scaffold.ScaffoldError as e:
+        _fail(e)
+
+
+speckit_app = typer.Typer(help="GitHub Spec Kit integration.", no_args_is_help=True)
+app.add_typer(speckit_app, name="speckit")
+
+
+@speckit_app.command("export")
+def speckit_export(
+    dest: Path = typer.Argument(Path("uaps-speckit-extension"), help="Folder to write the extension to."),
+    force: bool = typer.Option(False, help="Overwrite a non-empty folder."),
+) -> None:
+    """Write the UAPS extension for Spec Kit (Evaluate and Release commands). Install it with: specify extension add --dev DEST"""
+    from . import speckit
+
+    try:
+        files = speckit.export(dest, force=force)
+    except FileExistsError as e:
+        _fail(e)
+    for f in files:
+        typer.echo(f"  created  {f}")
+    typer.echo(f"Install it in a Spec Kit project with: specify extension add --dev {dest}")
+
+
 @app.command("new-spec")
 def new_spec(
     title: str = typer.Argument(..., help="Feature title, e.g. 'literature search'."),

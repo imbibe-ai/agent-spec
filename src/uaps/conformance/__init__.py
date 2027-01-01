@@ -22,6 +22,7 @@ from typing import Any, Callable
 from ..adapters import Adapter, get_adapter
 from ..loader import ProjectBundle, load_project
 from ..runtime.context import ApprovalDecision, ScriptedApprovals
+from ..runtime.memory import InMemoryStore
 from ..runtime.testing import Call, Final, Script, Transfer
 
 
@@ -86,6 +87,9 @@ SCENARIOS: list[Scenario] = [
     Scenario("limit-max-tokens", "The model call that passes maxTokensPerRun=1000 stops the run", "agent:frugal", {"message": "hi"},
              script=lambda: Script({"frugal": [Call("tool:echo", {"text": "a"}), Call("tool:echo", {"text": "b"}), _final("x")]}, usage=(400, 100)),
              error="maxTokensPerRun"),
+    Scenario("memory-remember-recall", "Long-term memory saves a fact and recalls it", "agent:keeper", {"message": "hi"},
+             script=lambda: Script({"keeper": _memory_policy}), output={"answer": "The user's favourite colour is teal."},
+             tool_calls=["memory:remember", "memory:recall"]),
     Scenario("input-defaults", "Input defaults from the input schema are applied", "agent:solo", {"message": "hi"},
              script=lambda: Script({"solo": lambda run: _final(run.input["style"])}),
              output={"answer": "plain"}),
@@ -139,6 +143,16 @@ def _echo_then_answer(run: Any) -> Any:
     return _final(res[0]["result"]["text"] if res else "no result")
 
 
+def _memory_policy(run: Any) -> Any:
+    if run.turn == 0:
+        return Call("memory:remember", {"text": "The user's favourite colour is teal."})
+    if run.turn == 1:
+        return Call("memory:recall", {"query": "favourite colour"})
+    res = run.tool_results()
+    found = res[-1]["result"] if res else []
+    return _final(found[0]["text"] if found else "nothing recalled")
+
+
 def _skill_policy(run: Any) -> Any:
     if run.turn == 0:
         return Call("skill:load", {"name": "house-style"})
@@ -173,7 +187,7 @@ def run_scenario(adapter: Adapter, bundle: ProjectBundle, sc: Scenario) -> Scena
     handler = approvals if approvals is not None else deny_all
     problems: list[str] = []
     try:
-        res = adapter.run(bundle, sc.target, sc.input, script=sc.script(), approvals=handler)
+        res = adapter.run(bundle, sc.target, sc.input, script=sc.script(), approvals=handler, memory_store=InMemoryStore())
     except Exception as e:  # noqa: BLE001 - scenarios compare errors
         text = f"{type(e).__name__}: {e}"
         if sc.error is None:

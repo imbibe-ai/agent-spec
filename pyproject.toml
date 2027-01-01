@@ -37,6 +37,7 @@ langgraph = ["langgraph>=1.0", "langchain-core>=1.0"]
 openai-agents = ["openai-agents>=0.30"]
 crewai = ["crewai>=1.0"]
 google-adk = ["google-adk>=2.0"]
+ragas = ["ragas>=0.4", "openai>=1.0"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
@@ -49,6 +50,10 @@ langgraph = "uaps.adapters.langgraph:LangGraphAdapter"
 openai-agents = "uaps.adapters.openai_agents:OpenAIAgentsAdapter"
 crewai = "uaps.adapters.crewai:CrewAIAdapter"
 google-adk = "uaps.adapters.google_adk:GoogleADKAdapter"
+
+[project.entry-points."uaps.runners"]
+promptfoo = "uaps.evaluation.plugins.promptfoo:PromptfooRunner"
+ragas = "uaps.evaluation.plugins.ragas:RagasRunner"
 
 [project.urls]
 Homepage = "https://github.com/imbibe-ai/uaps"

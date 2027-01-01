@@ -53,7 +53,7 @@ The smallest release that is useful on its own and proves the idea:
 
 ## After the MVP
 
-- **v0.2:** promptfoo and RAGAS runner plugins; Spec Kit preset adding Evaluate and Release stages; Policy kind; native workflow mapping for ADK 2 graph workflows and CrewAI Flows where they can express the step semantics. (`maxTokensPerRun` is enforced since the v0.1 follow-up.)
+- **v0.2** *(built)*: promptfoo and RAGAS runner plugins; a Spec Kit extension adding Evaluate and Release stages (Spec Kit calls add-ons that add commands extensions, so it is one instead of a preset); Policy kind; native workflow graphs on ADK 2 and CrewAI Flows; long-term memory. (`maxTokensPerRun` is enforced since the v0.1 follow-up.)
 - **v0.3:** Pipeline (RAG) and Deployment kinds; Docker and Kubernetes templates; A2A Agent Card generation; Oracle Agent Spec export with round-trip tests.
 - **v1.0:** Stable `v1` apiVersion, deprecation policy modeled on MCP's (minimum 12 months), independent governance.
 

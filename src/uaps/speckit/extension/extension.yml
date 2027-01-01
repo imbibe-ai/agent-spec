@@ -1,0 +1,52 @@
+schema_version: "1.0"
+
+extension:
+  id: "uaps"
+  name: "UAPS: Evaluate and Release"
+  version: "{uaps_version}"
+  description: "Adds the Evaluate and Release stages of the Universal Agent Project Spec (UAPS) to Spec Kit: validate the agent project, run its eval suites against the spec's requirements, and record a release."
+  author: "Imbibe AI"
+  repository: "https://github.com/imbibe-ai/uaps"
+  license: "Apache-2.0"
+  homepage: "https://github.com/imbibe-ai/uaps"
+
+requires:
+  speckit_version: ">=0.1.0,<2.0.0"
+  tools:
+    - name: "uaps"
+      required: true
+      version: ">=0.1.0"
+  commands:
+    - "speckit.implement"
+
+provides:
+  commands:
+    - name: "speckit.uaps.validate"
+      file: "commands/validate.md"
+      description: "Check the UAPS project: schemas, references, permissions and portability to the build targets"
+    - name: "speckit.uaps.evaluate"
+      file: "commands/evaluate.md"
+      description: "Stage 7: run the eval suites and check every requirement of the feature is covered and passing"
+    - name: "speckit.uaps.release"
+      file: "commands/release.md"
+      description: "Stage 8: build the targets and record the release with its evaluation results"
+  templates:
+    - name: "uaps-evaluation"
+      file: "templates/evaluation-template.md"
+      description: "Evaluation record for one feature"
+    - name: "uaps-release"
+      file: "templates/release-template.md"
+      description: "Release record for one feature"
+
+hooks:
+  after_implement:
+    command: "speckit.uaps.evaluate"
+    priority: 10
+    optional: true
+    prompt: "Run the UAPS eval suites for this feature?"
+    description: "Evaluate the feature against its requirements after implementation"
+
+tags:
+  - "agents"
+  - "evaluation"
+  - "uaps"

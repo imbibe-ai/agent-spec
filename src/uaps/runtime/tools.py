@@ -22,7 +22,7 @@ from jsonschema import Draft202012Validator
 
 from ..loader import Loaded, ProjectBundle
 from ..models import Agent
-from ..policy import resolve_tool
+from ..policy import resolve_tool, effective_permissions, policy_denial
 from ..refs import Ref
 from .context import AgentRun, ApprovalDenied, ApprovalRequest, LimitExceeded, RunError
 from .env import secret
@@ -239,6 +239,9 @@ def agent_tools(
         rt = resolve_tool(bundle, agent.doc, binding)
         if rt is None:
             raise RunError(f"{binding.ref} does not resolve; run uaps validate")
+        denied = policy_denial(bundle, agent.doc, binding.ref, rt.side_effects)
+        if denied:
+            raise RunError(f"agent {agent.name!r} cannot bind {binding.ref}: {denied}")
         r = Ref.parse(binding.ref)
         if r.kind == "tool":
             t = bundle.tools[r.name]
@@ -249,7 +252,7 @@ def agent_tools(
                 impl = _as_async(load_python_callable(bundle, ts.implementation.python, t.path))  # type: ignore[union-attr]
             else:
                 h = ts.implementation.http  # type: ignore[union-attr]
-                net = agent.doc.spec.permissions.network
+                net = effective_permissions(bundle, agent.doc).network
                 impl = _http_impl(h.method, h.url, h.auth, list(net.allow) if net is not None else None)
             out.append(PortableTool(
                 ref=binding.ref, name=safe_name(binding.ref), description=ts.description, input_schema=ts.input,

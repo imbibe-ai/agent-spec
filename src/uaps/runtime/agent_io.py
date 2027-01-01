@@ -28,6 +28,10 @@ def system_instructions(bundle: ProjectBundle, agent: Loaded[Agent], *, json_out
         head.append("Responsibilities:\n" + "\n".join(f"- {r}" for r in a.responsibilities))
     out = text.strip() + "\n\n" + "\n".join(head)
     out += skills_preamble(bundle, agent)
+    if a.memory and a.memory.long_term and a.memory.long_term.enabled:
+        from .memory import MEMORY_PREAMBLE
+
+        out += MEMORY_PREAMBLE
     if json_output and a.output:
         out += (
             "\n\n## Output format\nReply with only one JSON object, no prose and no code fences, that matches this JSON Schema:\n"

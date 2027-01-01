@@ -39,12 +39,15 @@ def test_features_used_by_the_example():
 
 
 @pytest.mark.parametrize("name", TARGETS)
-def test_unsupported_feature_fails_the_build(project, name, tmp_path):
+def test_unsupported_feature_fails_the_build(project, name, tmp_path, monkeypatch):
+    adapter = get_adapter(name)
+    # take a feature the target supports away, to check the build gate
+    monkeypatch.setattr(adapter, "support", {k: v for k, v in adapter.support.items() if k != "agent.memory.long-term"})
     project.edit("agents/writer/agent.yaml", lambda d: d["spec"].update(memory={"longTerm": {"enabled": True, "scope": "user"}}))
     b = uaps.load_project(project.root)
-    assert "AS700" in get_adapter(name).check(b).codes()
+    assert "AS700" in adapter.check(b).codes()
     with pytest.raises(BuildError) as e:
-        get_adapter(name).build(b, tmp_path / "out")
+        adapter.build(b, tmp_path / "out")
     assert "agent.memory.long-term" in str(e.value)
 
 

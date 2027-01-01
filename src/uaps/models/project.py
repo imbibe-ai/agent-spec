@@ -91,6 +91,7 @@ class Tracing(SpecModel):
 
 class ProjectSpec(SpecModel):
     uaps: str
+    policies: list[str] = Field(default_factory=list)
     license: str | None = None
     owners: list[str] = Field(default_factory=list)
     runtime: RuntimeConfig | None = None

@@ -1,0 +1,36 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://uaps.imbibe.ai/schemas/v1alpha1/policy.schema.yaml
+title: UAPS Policy (policies/<name>.yaml)
+description: >
+  A reusable set of rules for agents: permissions, tools they may not bind,
+  the highest side-effect class they may bind, and guardrails. The manifest's
+  spec.policies apply to every agent and an agent's spec.policies add more.
+  Policies only ever tighten: for each rule the strictest of the agent and
+  every policy applies.
+type: object
+required: [apiVersion, kind, metadata, spec]
+additionalProperties: false
+properties:
+  apiVersion: { $ref: "common.schema.yaml#/$defs/apiVersion" }
+  kind: { const: Policy }
+  metadata: { $ref: "common.schema.yaml#/$defs/metadata" }
+  spec:
+    type: object
+    additionalProperties: false
+    patternProperties:
+      "^x-": {}
+    properties:
+      description: { type: string, maxLength: 1024 }
+      permissions: { $ref: "common.schema.yaml#/$defs/permissions" }
+      tools:
+        type: object
+        additionalProperties: false
+        properties:
+          deny:
+            description: Tools agents may not bind. mcp:<server>/* denies every tool of a server.
+            type: array
+            items: { type: string, pattern: "^(tool:[a-z0-9]+(-[a-z0-9]+)*|mcp:[a-z0-9]+(-[a-z0-9]+)*/([A-Za-z0-9_.-]+|\\*))$" }
+          maxSideEffects:
+            description: The highest side-effect class an agent may bind (none < read < write < external).
+            enum: [none, read, write, external]
+      guardrails: { $ref: "common.schema.yaml#/$defs/guardrails" }
