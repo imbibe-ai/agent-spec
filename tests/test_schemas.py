@@ -15,7 +15,7 @@ def test_all_schemas_are_valid_json_schema():
 
 
 def test_every_kind_has_a_schema():
-    assert set(KIND_TO_SCHEMA) == {"Project", "Agent", "Tool", "Workflow", "EvalSuite", "Policy"}
+    assert set(KIND_TO_SCHEMA) == {"Project", "Agent", "Tool", "Workflow", "EvalSuite", "Policy", "Pipeline", "Deployment"}
 
 
 def _tool():

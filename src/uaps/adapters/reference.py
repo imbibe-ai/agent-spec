@@ -21,7 +21,8 @@ ALL_EMULATED = {
     "agent.tools.mcp": Support.NATIVE, "agent.structured-output": Support.NATIVE, "agent.handoffs": Support.EMULATED,
     "agent.skills": Support.EMULATED, "agent.guardrails": Support.EMULATED, "tool.approval": Support.EMULATED,
     "tool.http": Support.EMULATED, "limits.max-tool-calls": Support.EMULATED, "limits.timeout": Support.EMULATED,
-    "limits.max-tokens": Support.EMULATED, "agent.memory.long-term": Support.EMULATED, "permissions.network": Support.NOT_ENFORCED,
+    "limits.max-tokens": Support.EMULATED, "agent.memory.long-term": Support.EMULATED, "agent.knowledge": Support.EMULATED, "agent.a2a-handoff": Support.EMULATED, "agent.a2a-expose": Support.EMULATED,
+    "workflow.remote-agent": Support.NATIVE, "permissions.network": Support.NOT_ENFORCED,
     "permissions.filesystem": Support.NOT_ENFORCED, "agent.strategy.plan-and-execute": Support.EMULATED,
     "workflow.sequential": Support.NATIVE, "workflow.parallel": Support.NATIVE, "workflow.conditional": Support.NATIVE,
     "workflow.loop": Support.NATIVE, "workflow.human": Support.NATIVE, "workflow.subworkflow": Support.NATIVE,
@@ -54,6 +55,8 @@ class ScriptedExecutor:
                 tool = by_ref.get(call.tool)
                 if tool is None:
                     raise RunError(f"{agent.name} has no tool {call.tool}")
+                if tool.return_direct:  # a handoff: its result is the final answer
+                    return await tool.call(call.args, run)
                 await invoke(tool, call.args, run)
         raise RunError(f"agent {agent.name!r} did not finish in 100 turns")
 

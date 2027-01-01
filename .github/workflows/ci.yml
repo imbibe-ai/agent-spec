@@ -88,3 +88,26 @@ jobs:
           node-version: "22"
       - run: pip install -e ".[dev,ragas]"
       - run: pytest tests/test_runner_plugins.py -rs
+
+  oracle:
+    name: Oracle Agent Spec (pyagentspec)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # pyagentspec pins pydantic below the newest release, so it is installed here and not as an extra
+      - run: pip install -e ".[dev]" "pyagentspec>=26.3"
+      - run: pytest tests/test_oracle.py -rs
+      - name: every example exports to Agent Spec that pyagentspec loads
+        run: |
+          for p in examples/*/; do uaps export oracle-agentspec --project "$p" --out "/tmp/oas/$(basename $p)"; done
+          python - <<'PY'
+          import pathlib
+          from pyagentspec import AgentSpecDeserializer
+          files = [p for p in pathlib.Path("/tmp/oas").rglob("*.json") if p.name != "export-report.json"]
+          for p in files:
+              AgentSpecDeserializer().from_json(p.read_text())
+          print(f"{len(files)} Agent Spec files loaded")
+          PY

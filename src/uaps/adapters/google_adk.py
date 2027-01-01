@@ -32,7 +32,7 @@ SUPPORT = {
     "agent.instructions": S.NATIVE, "agent.model": S.NATIVE, "agent.tools.native": S.NATIVE, "agent.tools.mcp": S.NATIVE,
     "agent.structured-output": S.EMULATED, "agent.handoffs": S.NATIVE, "agent.skills": S.EMULATED,
     "agent.guardrails": S.EMULATED, "tool.approval": S.EMULATED, "tool.http": S.EMULATED,
-    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED, "agent.memory.long-term": S.EMULATED,
+    "limits.max-tool-calls": S.EMULATED, "limits.timeout": S.EMULATED, "limits.max-tokens": S.EMULATED, "agent.memory.long-term": S.EMULATED, "agent.knowledge": S.EMULATED, "workflow.remote-agent": S.EMULATED, "agent.a2a-expose": S.EMULATED, "agent.a2a-handoff": S.EMULATED,
     "permissions.network": S.NOT_ENFORCED, "permissions.filesystem": S.NOT_ENFORCED,
     "agent.strategy.plan-and-execute": S.EMULATED,
     "workflow.sequential": S.NATIVE, "workflow.parallel": S.NATIVE, "workflow.conditional": S.EMULATED,
@@ -40,6 +40,10 @@ SUPPORT = {
     "workflow.tool-step": S.EMULATED, "workflow.error-policy": S.EMULATED,
 }
 NOTES = {
+    "agent.a2a-handoff": "a transfer_to_remote_<host> tool that sends the task to the remote agent with the UAPS A2A client (JSON-RPC, A2A 1.0 or 0.3)",
+    "agent.a2a-expose": "uaps serve publishes the agent's Agent Card and answers A2A SendMessage requests",
+    "workflow.remote-agent": "the step calls the remote agent with the UAPS A2A client",
+    "agent.knowledge": "a search_<pipeline> tool per pipeline, backed by the UAPS retrieval runtime (BM25 or embeddings)",
     "agent.memory.long-term": "remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)",
     "agent.structured-output": "ADK's output_schema turns off tools, so the agent is asked for JSON in its final message and the runtime validates it",
     "agent.tools.mcp": "called through the UAPS MCP client (not McpToolset) so approvals and limits apply the same way on every target",
@@ -78,7 +82,10 @@ def _tool(tool: PortableTool, run: AgentRun) -> Any:
                                              parameters_json_schema=tool.input_schema or {"type": "object", "properties": {}})
 
         async def run_async(self, *, args: dict[str, Any], tool_context: Any) -> Any:
-            return {"result": await invoke(tool, args, run)}
+            result = await invoke(tool, args, run)
+            if tool.return_direct and tool_context is not None:  # the tool's answer ends the agent's turn
+                tool_context.actions.skip_summarization = True
+            return {"result": result}
 
     return SpecTool(name=tool.name, description=tool.description)
 
@@ -187,6 +194,8 @@ class GoogleADKExecutor:
             if getattr(event, "error_message", None):
                 raise RunError(f"ADK: {event.error_message}")
         if final is None:
+            if run.handoff_output is not None:  # a direct-return tool (a remote handoff) gave the answer
+                return None
             raise RunError(f"agent {agent.name!r} produced no final answer")
         by_adk = {adk_name(n): n for n in built if n != "__root__"}
         last = by_adk.get(author or "", agent.name)

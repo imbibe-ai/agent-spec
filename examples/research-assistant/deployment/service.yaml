@@ -1,0 +1,14 @@
+apiVersion: uaps.imbibe.ai/v1alpha1
+kind: Deployment
+metadata:
+  name: service
+  description: The research assistant as an HTTP service on LangGraph.
+spec:
+  target: langgraph
+  environment: dev
+  port: 8080
+  publicUrl: https://research.example.com
+  replicas: 2
+  resources: { cpu: 500m, memory: 512Mi }
+  kubernetes:
+    namespace: research

@@ -35,9 +35,12 @@ flowchart TB
 | `uaps.scaffold` | `init` and `add-*`: writes documents from templates so a new project validates with no warnings; binds tools and skills to agents with ruamel.yaml so comments survive. |
 | `uaps.lifecycle` | Reads `specs/` and reports each feature's stage (Constitution → Release) and requirement coverage. |
 | `uaps.cli` | The Typer app behind `uaps`. Thin: every command calls an SDK function. |
-| `uaps.runtime` | The reference runtime every target shares: `Engine` (agent runs, workflow steps, human steps, state, expressions, error policies), the portable tool layer (validation, approvals, call limits, tracing), guardrails, the MCP client, model and secret resolution, and scripted models for tests. |
+| `uaps.runtime` | The reference runtime every target shares: `Engine` (agent runs, workflow steps, human steps, state, expressions, error policies), the portable tool layer (validation, approvals, call limits, tracing), guardrails, the MCP client, long-term memory, knowledge retrieval (chunking, BM25, embeddings), model and secret resolution, and scripted models for tests. |
 | `uaps.evaluation` | The built-in eval runner: runs a suite's dataset on a build target, scores with built-in or plugin metrics, applies thresholds, pass^k, budgets and baselines, and writes JSON, JUnit and Markdown reports with OpenTelemetry `gen_ai.evaluation.*` records. |
-| `uaps.conformance` | The conformance suite: a bundled project and 30 scenarios every build target must pass. |
+| `uaps.conformance` | The conformance suite: a bundled project and 32 scenarios every build target must pass. |
+| `uaps.a2a`, `uaps.serve` | A2A 1.0 Agent Cards, the JSON-RPC handler and client (1.0 and 0.3), and the standard-library HTTP server behind `uaps serve`. |
+| `uaps.deploy` | `uaps deploy render`: Docker Compose and Kubernetes files for a `Deployment`. |
+| `uaps.oracle` | Export to and import from Oracle's Open Agent Specification JSON. |
 | `uaps.adapters` | Build targets: a support table per portable feature, portability checks (AS700–AS703), the build folder writer, and one executor per framework (LangGraph, OpenAI Agents SDK, CrewAI, Google ADK, plus the scripted reference target). |
 
 

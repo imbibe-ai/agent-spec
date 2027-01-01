@@ -1,6 +1,6 @@
 # Roadmap
 
-> Status: **MVP implemented, in review.** Phase 1 is merged; Phases 4–8 are pull requests #5–#9. Dates are left out on purpose.
+> Status: **v0.1–v0.3 built.** The MVP (Phases 1–8) is merged, and the v0.1 follow-up, v0.2 and v0.3 are in review as pull requests #12–#14. Publishing to PyPI is the one planned step not taken yet. Dates are left out on purpose.
 
 | Phase | Pull request | Delivered |
 |---|---|---|
@@ -32,7 +32,7 @@ The smallest release that is useful on its own and proves the idea:
 **Out of the MVP, on purpose**
 
 - CrewAI and Google ADK targets (v0.2).
-- `Policy`, `Pipeline` (RAG), `Deployment` kinds (v0.2–v0.3).
+- `Policy`, `Pipeline` (RAG), `Deployment` kinds (v0.2–v0.3, now built).
 - External eval runners (promptfoo, RAGAS, DeepEval, Inspect) (v0.2).
 - Spec Kit preset/extension (v0.2).
 - A2A Agent Card generation and Oracle Agent Spec export (v0.3).
@@ -54,7 +54,7 @@ The smallest release that is useful on its own and proves the idea:
 ## After the MVP
 
 - **v0.2** *(built)*: promptfoo and RAGAS runner plugins; a Spec Kit extension adding Evaluate and Release stages (Spec Kit calls add-ons that add commands extensions, so it is one instead of a preset); Policy kind; native workflow graphs on ADK 2 and CrewAI Flows; long-term memory. (`maxTokensPerRun` is enforced since the v0.1 follow-up.)
-- **v0.3:** Pipeline (RAG) and Deployment kinds; Docker and Kubernetes templates; A2A Agent Card generation; Oracle Agent Spec export with round-trip tests.
+- **v0.3** *(built)*: Pipeline (RAG) and Deployment kinds; Docker Compose and Kubernetes files from `uaps deploy render`; A2A 1.0 Agent Cards, `uaps serve` and an A2A client for remote agents; Oracle Agent Spec export and import with round-trip tests checked against Oracle's own SDK.
 - **v1.0:** Stable `v1` apiVersion, deprecation policy modeled on MCP's (minimum 12 months), independent governance.
 
 ## Decisions needed before Phase 2

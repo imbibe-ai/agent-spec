@@ -101,6 +101,10 @@ class _Checker:
         self.check_workflow_recursion()
         for e in self.b.evals.values():
             self.check_eval(e)
+        for lp in self.b.pipelines.values():
+            self.check_pipeline(lp)
+        for ld in self.b.deployments.values():
+            self.check_deployment(ld)
         self.check_skills()
         self.check_hygiene()
 
@@ -224,9 +228,13 @@ class _Checker:
                 self.d.error("AS214", "an agent cannot hand off to itself", f, f"spec/handoffs/{i}")
 
         for i, k in enumerate(a.knowledge):
-            self.d.warning("AS209", f"{k} cannot be resolved: the Pipeline kind arrives after v1alpha1's MVP", f, f"spec/knowledge/{i}")
+            r = try_parse(k)
+            if r is None or r.name not in self.b.pipelines:
+                self.d.error("AS209", f"pipeline {k!r} not found under {self.spec.paths.pipelines}/", f, f"spec/knowledge/{i}")
         if a.memory and a.memory.long_term and a.memory.long_term.store:
-            self.d.warning("AS209", f"{a.memory.long_term.store} cannot be resolved: the Pipeline kind arrives after v1alpha1's MVP", f, "spec/memory/longTerm/store")
+            r = try_parse(a.memory.long_term.store)
+            if r is None or r.name not in self.b.pipelines:
+                self.d.error("AS209", f"pipeline {a.memory.long_term.store!r} not found under {self.spec.paths.pipelines}/", f, "spec/memory/longTerm/store")
 
         self._schema_ok(a.input, f, "spec/input")
         self._schema_ok(a.output, f, "spec/output")
@@ -414,7 +422,7 @@ class _Checker:
         r = try_parse(e.target)
         if r is None or self.b.resolve(r) is None:
             code = {"agent": "AS206", "tool": "AS202", "mcp": "AS203", "workflow": "AS207", "skill": "AS205", "prompt": "AS208", "pipeline": "AS209"}.get(r.kind if r else "", "AS215")
-            sev = Severity.WARNING if code == "AS209" else Severity.ERROR
+            sev = Severity.ERROR
             self.d.add(code, sev, f"eval target {e.target!r} does not resolve", f, "spec/target")
         if r is not None and r.kind in ("skill", "prompt", "pipeline", "mcp"):
             self.d.warning("AS215", f"the built-in runner evaluates agent:, workflow: and tool: targets; {r.kind}: targets need a runner plugin that supports them", f, "spec/target")
@@ -464,6 +472,31 @@ class _Checker:
                 self.d.warning("AS403", f"requirement {req} is not mentioned in any file under {self.spec.lifecycle.specs}/", le.path, f"spec/covers/{i}")
 
     # ------------------------------------------------------------ skills
+    def check_pipeline(self, lp: Loaded[Any]) -> None:
+        f, s = lp.path, lp.doc.spec
+        if lp.path.stem != lp.name:
+            self.d.warning("AS101", f"pipeline {lp.name!r} is in {lp.path.name}; name the file {lp.name}.yaml", f, "metadata/name")
+        for i, src in enumerate(s.sources):
+            if not any(p.is_file() for p in self.b.root.glob(src.path)):
+                self.d.warning("AS226", f"source {src.path!r} matches no files", f, f"spec/sources/{i}/path")
+        if s.index.type == "embedding":
+            if not s.index.model:
+                self.d.error("AS227", "an embedding index needs index.model, an embedding model profile", f, "spec/index")
+            else:
+                self._model(s.index.model, f, "spec/index/model")
+
+    def check_deployment(self, ld: Loaded[Any]) -> None:
+        f, s = ld.path, ld.doc.spec
+        if ld.path.stem != ld.name:
+            self.d.warning("AS101", f"deployment {ld.name!r} is in {ld.path.name}; name the file {ld.name}.yaml", f, "metadata/name")
+        targets = self.spec.targets
+        if targets and s.target != "reference" and s.target not in targets:
+            self.d.warning("AS703", f"{s.target} is not in the manifest's targets ({', '.join(targets)})", f, "spec/target")
+        if s.environment and s.environment not in self.spec.environments:
+            self.d.error("AS228", f"environment {s.environment!r} is not defined under spec.environments in the manifest", f, "spec/environment")
+        if s.approvals == "approve-all":
+            self.d.warning("AS229", "approvals: approve-all lets the service run every write and external tool without a human; use it only for trusted, internal deployments", f, "spec/approvals")
+
     def check_skills(self) -> None:
         for la in self.b.agents.values():
             bound = {b.ref for b in la.doc.spec.tool_bindings()}

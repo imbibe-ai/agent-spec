@@ -16,6 +16,16 @@
 | `uaps validate [PATH] [--format text\|json] [--strict] [-q]` | All validation passes. Exit code 1 on errors (or warnings with `--strict`), 2 when no project is found. |
 | `uaps status` | Where each feature stands in the lifecycle, and which requirements no eval suite covers yet. |
 | `uaps explain CODE` | What a diagnostic code means. |
+| `uaps targets` / `uaps portability` | Build targets and whether their framework is installed / the feature support matrix. |
+| `uaps build --target T [--out D]` | A runnable build for one framework (`app.py`, Dockerfile, build report, Agent Cards). `--target oracle-agentspec` writes an Agent Spec export instead. See [portability.md](portability.md). |
+| `uaps run [REF] --target T --input JSON [--env E] [--yes]` | Run an agent or workflow on a framework with real models. |
+| `uaps evaluate [SUITE] --target T` | Run eval suites. See [evaluation.md](evaluation.md). |
+| `uaps conformance --target T` | The conformance suite. See [conformance.md](conformance.md). |
+| `uaps serve --target T [--host H] [--port P] [--env E] [--public-url URL] [--yes]` | Serve the project over HTTP and A2A (`/healthz`, `/run`, Agent Cards, `/a2a/<agent>`). Approvals are denied unless `--yes`. See [serving.md](serving.md). |
+| `uaps a2a card AGENT [--url URL]` | Print an agent's A2A Agent Card. |
+| `uaps deploy render NAME [--out D]` | Build a `Deployment`'s target and write `docker-compose.yaml` and `kubernetes.yaml`. See [serving.md](serving.md#deployments). |
+| `uaps export oracle-agentspec [--out D] [--env E]` | Oracle Open Agent Specification JSON, with a report of what it cannot carry. See [oracle-agentspec.md](oracle-agentspec.md). |
+| `uaps import oracle-agentspec FILE_OR_DIR [--into D] [--name N]` | Agent Spec Agents, Swarms and Flows as UAPS documents. |
 | `uaps schema show KIND` / `schema export DIR` | Print one schema as JSON / write all schemas as `*.schema.json`. |
 | `uaps --version` | Version. |
 

@@ -20,9 +20,9 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 | `agent.skills` Agent Skills (SKILL.md) with progressive disclosure | emulated | emulated | emulated | emulated |
 | `agent.guardrails` Input and output guardrails | emulated | emulated | emulated | emulated |
 | `agent.memory.long-term` Long-term memory stores | emulated | emulated | emulated | emulated |
-| `agent.knowledge` Retrieval pipelines (knowledge) | **no** | **no** | **no** | **no** |
-| `agent.a2a-handoff` Handoffs to remote A2A agents | **no** | **no** | **no** | **no** |
-| `agent.a2a-expose` Publishing the agent over A2A | **no** | **no** | **no** | **no** |
+| `agent.knowledge` Retrieval pipelines (knowledge) | emulated | emulated | emulated | emulated |
+| `agent.a2a-handoff` Handoffs to remote A2A agents | emulated | emulated | emulated | emulated |
+| `agent.a2a-expose` Publishing the agent over A2A | emulated | emulated | emulated | emulated |
 | `agent.strategy.plan-and-execute` The plan-and-execute strategy hint | emulated | emulated | emulated | emulated |
 | `tool.approval` Human approval before tool calls (effective rules, SPECIFICATION.md §5.2) | emulated | emulated | emulated | emulated |
 | `tool.http` Native tools implemented as HTTP calls | emulated | emulated | emulated | emulated |
@@ -38,11 +38,15 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 | `workflow.human` Human approval and input steps | native | emulated | emulated | emulated |
 | `workflow.subworkflow` Steps that run another workflow | native | emulated | native | native |
 | `workflow.tool-step` Steps that call a tool directly | native | emulated | emulated | emulated |
-| `workflow.remote-agent` Steps that call a remote A2A agent | **no** | **no** | **no** | **no** |
+| `workflow.remote-agent` Steps that call a remote A2A agent | emulated | emulated | emulated | emulated |
 | `workflow.error-policy` onError retry and continue | emulated | emulated | emulated | emulated |
 
 ### LangGraph
 
+- `agent.a2a-handoff`: a transfer_to_remote_<host> tool that sends the task to the remote agent with the UAPS A2A client (JSON-RPC, A2A 1.0 or 0.3)
+- `agent.a2a-expose`: uaps serve publishes the agent's Agent Card and answers A2A SendMessage requests
+- `workflow.remote-agent`: the step calls the remote agent with the UAPS A2A client
+- `agent.knowledge`: a search_<pipeline> tool per pipeline, backed by the UAPS retrieval runtime (BM25 or embeddings)
 - `agent.memory.long-term`: remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)
 - `agent.structured-output`: the agent is asked for JSON in its final message and the runtime validates it; response_format is not used because it costs a second model call
 - `agent.handoffs`: a transfer_to_<agent> tool with return_direct runs the target agent and returns its answer
@@ -62,6 +66,10 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 
 ### OpenAI Agents SDK
 
+- `agent.a2a-handoff`: a transfer_to_remote_<host> tool that sends the task to the remote agent with the UAPS A2A client (JSON-RPC, A2A 1.0 or 0.3)
+- `agent.a2a-expose`: uaps serve publishes the agent's Agent Card and answers A2A SendMessage requests
+- `workflow.remote-agent`: the step calls the remote agent with the UAPS A2A client
+- `agent.knowledge`: a search_<pipeline> tool per pipeline, backed by the UAPS retrieval runtime (BM25 or embeddings)
 - `agent.memory.long-term`: remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)
 - `agent.tools.mcp`: MCP tools are called through the UAPS MCP client and exposed as FunctionTools, so approvals and limits apply the same way as on other targets
 - `agent.skills`: skill names and descriptions are added to the instructions; a load_skill function tool returns SKILL.md bodies
@@ -77,6 +85,10 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 
 ### CrewAI
 
+- `agent.a2a-handoff`: a transfer_to_remote_<host> tool that sends the task to the remote agent with the UAPS A2A client (JSON-RPC, A2A 1.0 or 0.3)
+- `agent.a2a-expose`: uaps serve publishes the agent's Agent Card and answers A2A SendMessage requests
+- `workflow.remote-agent`: the step calls the remote agent with the UAPS A2A client
+- `agent.knowledge`: a search_<pipeline> tool per pipeline, backed by the UAPS retrieval runtime (BM25 or embeddings)
 - `agent.memory.long-term`: remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)
 - `agent.instructions`: the role is CrewAI's role, the goal (or role) its goal, and the instructions its backstory
 - `agent.structured-output`: the task asks for JSON matching the output schema and the runtime validates it; output_pydantic is not used because it needs a Python model
@@ -99,6 +111,10 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 
 ### Google ADK
 
+- `agent.a2a-handoff`: a transfer_to_remote_<host> tool that sends the task to the remote agent with the UAPS A2A client (JSON-RPC, A2A 1.0 or 0.3)
+- `agent.a2a-expose`: uaps serve publishes the agent's Agent Card and answers A2A SendMessage requests
+- `workflow.remote-agent`: the step calls the remote agent with the UAPS A2A client
+- `agent.knowledge`: a search_<pipeline> tool per pipeline, backed by the UAPS retrieval runtime (BM25 or embeddings)
 - `agent.memory.long-term`: remember and recall tools backed by the UAPS memory store (a JSON Lines file per scope under .uaps/memory by default)
 - `agent.structured-output`: ADK's output_schema turns off tools, so the agent is asked for JSON in its final message and the runtime validates it
 - `agent.tools.mcp`: called through the UAPS MCP client (not McpToolset) so approvals and limits apply the same way on every target
@@ -120,7 +136,9 @@ Every target runs agents in its own framework. Approvals, call limits, guardrail
 
 ## What cannot be translated, and why
 
-- **Knowledge and remote A2A agents** need a kind (Pipeline) or a client (A2A) that v1alpha1 does not define yet. Builds fail instead of silently dropping them.
+- **Knowledge pipelines** are emulated on every target: each `pipeline:` in `knowledge` becomes a `search_<name>` tool backed by the UAPS index (BM25 or embeddings), not the framework's own retriever, so the same passages come back on every target.
+- **A2A** is emulated: handoffs to `a2a:` cards are `transfer_to_remote_<host>` tools and `remote-agent` steps call the UAPS A2A client, and exposed agents are served by `uaps serve`, not by a framework's own A2A server.
+- **Oracle Agent Spec** is an export, not a runtime target: `uaps build --target oracle-agentspec` writes Agent Spec JSON and lists what Agent Spec cannot carry in `EXPORT_REPORT.md` (see SPECIFICATION.md §8.5).
 - **Workflows:** LangGraph compiles them to a native `StateGraph`, Google ADK to an ADK 2 graph `Workflow` and CrewAI to a `Flow`; the OpenAI Agents SDK has no workflow graph, so its workflows run in the UAPS runtime with each agent step running natively. In every graph, `when`, `loop`, `onError` and state writes are evaluated inside each step's node, because none of the frameworks expresses them the way SPECIFICATION.md §6 defines them.
 - **Long-term memory** is emulated: each target gets `remember` and `recall` tools backed by the UAPS memory store, not the framework's own memory service, so memories carry over between targets.
 - **Network and filesystem permissions:** declared HTTP tools are checked against `network.allow`, but none of the four frameworks sandboxes Python code. Run builds inside a container or sandbox that enforces the rest.

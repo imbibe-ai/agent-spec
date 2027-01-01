@@ -27,7 +27,7 @@ Every UAPS document is a YAML (or JSON) mapping with four keys:
 
 ```yaml
 apiVersion: uaps.imbibe.ai/v1alpha1   # MUST be exactly this for v1alpha1
-kind: Agent                                # Project | Agent | Tool | Workflow | EvalSuite | Policy
+kind: Agent                                # Project | Agent | Tool | Workflow | EvalSuite | Policy | Pipeline | Deployment
 metadata:
   name: researcher                         # see 2.2
   version: 0.1.0                           # optional, SemVer 2.0
@@ -45,6 +45,8 @@ spec: {}                                   # kind-specific, see the schema for t
 | `Workflow` | [workflow.schema.yaml](schemas/v1alpha1/workflow.schema.yaml) | `workflows/<name>.yaml` |
 | `EvalSuite` | [eval-suite.schema.yaml](schemas/v1alpha1/eval-suite.schema.yaml) | `evals/<name>/eval.yaml` |
 | `Policy` | [policy.schema.yaml](schemas/v1alpha1/policy.schema.yaml) | `policies/<name>.yaml` |
+| `Pipeline` | [pipeline.schema.yaml](schemas/v1alpha1/pipeline.schema.yaml) | `pipelines/<name>.yaml` |
+| `Deployment` | [deployment.schema.yaml](schemas/v1alpha1/deployment.schema.yaml) | `deployment/<name>.yaml` |
 | Skill (not a kind) | [skill-frontmatter.schema.yaml](schemas/v1alpha1/skill-frontmatter.schema.yaml), a mirror of agentskills.io | `skills/<name>/SKILL.md` |
 
 ### 2.2 Names
@@ -60,7 +62,7 @@ Keys that start with `x-` are target-specific extensions (`x-langgraph`, `x-open
 ## 3. Project layout and discovery
 
 1. The project root is the folder that holds `agent-project.yaml`. It is the only required file and MUST contain exactly one document of kind `Project`.
-2. The loader reads every `*.yaml` and `*.yml` file under the component paths (`spec.paths.agents`, `tools`, `workflows`, `evals`, `policies`; defaults `agents`, `tools`, `workflows`, `evals`, `policies`). A file whose `apiVersion` is in the `uaps.imbibe.ai` group is indexed by `kind` and `metadata.name`; other YAML files (datasets, configuration for other tools) are ignored.
+2. The loader reads every `*.yaml` and `*.yml` file under the component paths (`spec.paths.agents`, `tools`, `workflows`, `evals`, `policies`, `pipelines`, `deployment`; defaults are the same names). A file whose `apiVersion` is in the `uaps.imbibe.ai` group is indexed by `kind` and `metadata.name`; other YAML files (datasets, configuration for other tools) are ignored.
 3. An UAPS document outside those paths is reported (AS104) and ignored, except under `spec.paths.build`.
 4. Skills are the subfolders of `spec.paths.skills` (default `skills`) that contain a `SKILL.md`, plus the manifest's `spec.skills` entries. A manifest entry with a `path` source is loaded and checked like a local skill. A `git` source MUST pin a full 40-character commit; it is not fetched by validation.
 5. Prompts are files under `spec.paths.prompts` (default `prompts`) with one of the suffixes `.md`, `.prompt` (Dotprompt), `.prompty`, `.txt`, `.jinja`, `.j2`. A prompt's name is its `name` frontmatter key or the file stem; its version is its `version` frontmatter key. All other frontmatter belongs to the prompt format and is passed through.
@@ -97,7 +99,7 @@ Documents refer to each other with typed strings. The schema checks their shape;
 | `workflow:<name>` | a `Workflow` | `workflow:research-pipeline` |
 | `prompt:<name>[@<version>]` | a prompt file; with a version, its frontmatter `version` MUST match | `prompt:summarize@1.2.0` |
 | `model:<alias>` | a profile under the manifest's `spec.models` | `model:default` |
-| `pipeline:<name>` | reserved for the Pipeline kind (not in v1alpha1) | `pipeline:papers-index` |
+| `pipeline:<name>` | a `Pipeline` | `pipeline:papers-index` |
 | `policy:<name>` | a `Policy` | `policy:house-rules` |
 | `secret:<NAME>` | a secret supplied by the environment at run time | `secret:OPENAI_API_KEY` |
 | `REQ-nnn` | a requirement id mentioned in a file under `spec.lifecycle.specs` | `REQ-001` |
@@ -234,7 +236,49 @@ The portable feature set and each target's support are listed in [docs/portabili
 
 ### 8.1 Long-term memory
 
-An agent with `memory.longTerm.enabled: true` MUST be given two tools: `remember` (`{text}`: save one fact) and `recall` (`{query, k}`: return up to `k` saved facts, most relevant first). `scope` decides who shares facts: `agent` (default; this agent, every user), `user` (this agent and user), `session` (one run of the application) or `global` (every agent). Facts older than `retentionDays` MUST NOT be returned. Where facts are stored is a runtime choice; the reference runtime keeps one JSON Lines file per scope under `.uaps/memory/`.
+An agent with `memory.longTerm.enabled: true` MUST be given two tools: `remember` (`{text}`: save one fact) and `recall` (`{query, k}`: return up to `k` saved facts, most relevant first). `scope` decides who shares facts: `agent` (default; this agent, every user), `user` (this agent and user), `session` (one run of the application) or `global` (every agent). Facts older than `retentionDays` MUST NOT be returned. Where facts are stored is a runtime choice; the reference runtime keeps one JSON Lines file per scope under `.uaps/memory/`. When `longTerm.store` names a `pipeline:`, `recall` MUST rank facts with that pipeline's index (BM25, or its embedding model).
+
+### 8.2 Knowledge pipelines
+
+A `Pipeline` names documents (`sources`, glob patterns relative to the project root; text, Markdown or JSON Lines), how to split them (`chunking`: `paragraph` or `fixed`, with `size` and `overlap` in characters), how to index them (`index.type`: `bm25`, or `embedding` with an embedding model profile) and how much to return (`retrieval.k`, `minScore`). An agent that lists `pipeline:<name>` in `knowledge` MUST be given one read-only tool, `search_<name>` (`{query, k}`), that returns up to `k` passages with their `source`, `chunk` and `score`, best first. A source that matches no files is a warning (AS226); an embedding index with no model is an error (AS227). The reference runtime caches embeddings under `.uaps/index/` and reindexes when a source changes.
+
+### 8.3 A2A
+
+An agent with `a2a.expose: true` is published as an [A2A 1.0](https://a2a-protocol.org/) agent. Its Agent Card MUST have `name`, `description`, `supportedInterfaces` (one `JSONRPC` interface at `<base>/a2a/<agent>`, `protocolVersion` `1.0`), `version`, `capabilities`, `defaultInputModes`, `defaultOutputModes` and `skills` (from `a2a.skills`, or one skill named after the agent). `uaps a2a card <agent>` prints it; builds write every exposed agent's card to `agent-cards/<agent>.json` with `${UAPS_PUBLIC_URL}` as the base.
+
+`uaps serve` runs a project as an HTTP service:
+
+| Method and path | Purpose |
+|---|---|
+| `GET /healthz` | liveness, project, target and exposed agents |
+| `POST /run` | `{"target", "input"}` → `{"output", "steps", "usage"}` |
+| `GET /.well-known/agent-card.json` | the card of the entrypoint agent if exposed, else the first exposed agent |
+| `GET /a2a/<agent>/.well-known/agent-card.json` | the agent's card |
+| `POST /a2a/<agent>` | JSON-RPC: `SendMessage` (A2A 1.0, header `A2A-Version: 1.0`) and `message/send` (A2A 0.3, no header) |
+
+A `SendMessage` returns a completed or failed `Task` with the agent's output as one artifact (a `data` part for structured output, else `text`). Human approvals in a service MUST be denied unless the operator started it with `--yes`.
+
+A client (handoffs with `a2a:` and `remote-agent` steps) MUST fetch the card, pick its `JSONRPC` interface, send the input as a `data` part (or `text` for a string), and return the task's artifact. It MUST speak 1.0 to a card that lists `protocolVersion` 1.0 and 0.3 otherwise. A network or protocol error MUST fail the step, so `onError` applies. A handoff to an A2A agent is a tool `transfer_to_remote_<host>` whose result is the agent's final answer.
+
+### 8.4 Deployments
+
+A `Deployment` says how a build runs as a service: `target`, `environment`, `platforms` (`docker-compose`, `kubernetes`), `image`, `port`, `publicUrl`, `replicas`, `resources`, `approvals` (`deny` or `approve-all`) and `kubernetes` options. `uaps deploy render <name>` MUST build the target and write `docker-compose.yaml` and `kubernetes.yaml` (a `Deployment` and a `Service`) that run `uaps serve` with health checks on `/healthz`. Environment variables are written as values; secrets MUST only be named (Compose passes them through from the caller's shell, Kubernetes reads them from a `Secret`, default `<deployment>-secrets`). An environment the manifest does not define is an error (AS228); `approve-all` is a warning (AS229).
+
+### 8.5 Oracle Agent Spec export
+
+`uaps export oracle-agentspec` (also `uaps build --target oracle-agentspec`) writes [Open Agent Specification](https://oracle.github.io/agent-spec/) JSON, one file per agent (`agents/<name>.json`) and workflow (`flows/<name>.json`), loadable with Oracle's `pyagentspec`:
+
+| UAPS | Agent Spec |
+|---|---|
+| Agent | `Agent` (`system_prompt`, `llm_config`, `tools`, `inputs`, `outputs`); a `Swarm` when it hands off |
+| A2A handoff, `remote-agent` step | `A2AAgent` |
+| Model profile | `OpenAiConfig`, `OllamaConfig`, `VllmConfig`, or `OpenAiCompatibleConfig` |
+| Python tool, HTTP tool, MCP tool | `ServerTool`, `RemoteTool` (`{x}` becomes `{{x}}`), `MCPTool` with a stdio or streamable HTTP transport |
+| approval other than `never` | `requires_confirmation: true` |
+| Workflow | `Flow`: `StartNode`, then `AgentNode`, `ToolNode`, `FlowNode` or `InputMessageNode` per step in dependency order, `EndNode` |
+| `with` and `output.from` | data-flow edges for single references (following `state` to the step that writes it); literals become input defaults |
+
+Agent Spec fills an agent's inputs into `{{placeholders}}` in its system prompt, so inputs the prompt does not mention are appended as an `Input` list. Features with no Agent Spec field (guardrails, limits, memory, knowledge, skills, policies, `when`, `loop`, `onError`, expressions that are not one reference, approve steps) MUST be listed in `EXPORT_REPORT.md` and are kept in each component's `metadata.uaps`. Secret values and `api_key` are never written. `uaps import oracle-agentspec <file-or-folder>` reads Agent, Swarm and Flow components back; with `metadata.uaps` it restores the original documents exactly, and without it it maps Agent Spec fields to UAPS and writes a stub for each `ServerTool`, whose code Agent Spec does not carry.
 
 ## 9. Validation rules
 
@@ -262,7 +306,7 @@ A conforming validator MUST report every rule below with its code. **Errors** ma
 | `AS206` | error | Agent not found |
 | `AS207` | error | Workflow not found |
 | `AS208` | error | Prompt not found or version mismatch |
-| `AS209` | warning | Pipeline kind is not supported in v1alpha1 yet |
+| `AS209` | error | Pipeline not found |
 | `AS210` | error | Instructions file not found |
 | `AS211` | error | Tool implementation file not found |
 | `AS212` | error | Eval dataset file not found |
@@ -275,6 +319,10 @@ A conforming validator MUST report every rule below with its code. **Errors** ma
 | `AS223` | warning | HTTP tool's host is not in the agent's permissions.network.allow |
 | `AS224` | error | Policy not found |
 | `AS225` | error | A policy forbids binding this tool |
+| `AS226` | warning | Pipeline source matches no files |
+| `AS227` | error | Embedding index has no model |
+| `AS228` | error | Deployment environment is not defined in the manifest |
+| `AS229` | warning | Deployment approves every request |
 | `AS300` | error | Duplicate step id |
 | `AS301` | error | Step needs an unknown step |
 | `AS302` | error | Step dependencies form a cycle |
@@ -303,7 +351,7 @@ A conforming validator MUST report every rule below with its code. **Errors** ma
 | `AS702` | warning | The build target cannot enforce a declared permission |
 | `AS703` | warning | The build target is not listed in the manifest's targets |
 
-`AS101` is a warning for agents, tools, workflows and eval suites and an error for skills (reported as `AS103`), because Agent Skills requires it. `AS209` is a warning because the Pipeline kind is reserved but not defined in v1alpha1.
+`AS101` is a warning for agents, tools, workflows and eval suites and an error for skills (reported as `AS103`), because Agent Skills requires it.
 
 ## 10. Versioning and compatibility
 

@@ -9,6 +9,7 @@ here, so every target behaves the same. The LangGraph target also reuses
 from __future__ import annotations
 
 import asyncio
+import urllib.parse
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Protocol
@@ -21,7 +22,8 @@ from ..models.workflow import Step
 from ..policy import stricter
 from ..refs import Ref, try_parse
 from ..policy import effective_permissions
-from . import agent_io, guardrails, memory
+from . import agent_io, guardrails, memory, retrieval
+from .env import resolve_model
 from .context import (
     AgentRun, ApprovalDecision, ApprovalHandler, ApprovalRequest, RunError, RunTrace, UnsupportedFeature, deny_all,
 )
@@ -65,6 +67,7 @@ class Engine:
         remote_agent: RemoteAgentClient | None = None,
         native_handoffs: bool = False,
         memory_store: Any = None,
+        embedder: Any = None,
         user_id: str = "default",
         session_id: str | None = None,
     ):
@@ -73,9 +76,14 @@ class Engine:
         self.approvals = approvals
         self.overrides = dict(tool_overrides or {})
         self.environment = environment
+        if remote_agent is None:
+            from ..a2a import A2AClient
+
+            remote_agent = A2AClient()
         self.remote_agent = remote_agent
         self.native_handoffs = native_handoffs
         self._memory_store = memory_store
+        self.embedder = embedder
         self.user_id = user_id
         self.session_id = session_id or uuid.uuid4().hex[:12]
         self.trace = RunTrace()
@@ -131,11 +139,59 @@ class Engine:
     # ------------------------------------------------------------ agents
     def tools_for(self, agent: Loaded[Agent], run: AgentRun) -> list[PortableTool]:
         tools = agent_tools(self.bundle, agent, overrides=self.overrides, mcp=self.mcp)
+        if agent.doc.spec.knowledge:
+            tools += retrieval.knowledge_tools(self.bundle, agent, embedder=self.embedder, environment=self.environment)
         if memory.enabled(agent):
-            tools += memory.memory_tools(agent, self.memory_store, memory.scope_key(agent, self.user_id, self.session_id))
+            tools += memory.memory_tools(agent, self.memory_store, memory.scope_key(agent, self.user_id, self.session_id),
+                                         ranker=self._memory_ranker(agent))
         if not self.native_handoffs:
             tools += self.handoff_tools(agent, run)
+        tools += self.a2a_handoff_tools(agent, run)
         return tools
+
+    def a2a_handoff_tools(self, agent: Loaded[Agent], run: AgentRun) -> list[PortableTool]:
+        """Handoffs to remote A2A agents: the remote agent's answer becomes this agent's final answer."""
+        out = []
+        for n, card in enumerate(agent.doc.spec.a2a_handoffs(), 1):
+            host = (urllib.parse.urlsplit(card).hostname or f"agent{n}").split(".")[0]
+
+            def make(card_url: str = card) -> Callable[[dict[str, Any]], Awaitable[Any]]:
+                async def transfer(args: dict[str, Any]) -> Any:
+                    payload = args.get("input") if args.get("input") is not None else args.get("message", "")
+                    self.trace.add("a2a.call", card_url, agent=agent.name)
+                    result = await self.remote_agent(card_url, None, payload)
+                    run.handoff_to, run.handoff_output = card_url, result
+                    return result
+                return transfer
+
+            out.append(PortableTool(
+                ref=f"a2a:{card}", name=f"transfer_to_remote_{safe_name('tool:' + host)}",
+                description=f"Hand the task to the remote agent described at {card}. Its answer becomes your final answer.",
+                input_schema={"type": "object", "properties": {"message": {"type": "string"}, "input": {"type": "object"}}},
+                output_schema=None, side_effects="external", approval="never", impl=make(), kind="handoff", return_direct=True,
+            ))
+        return out
+
+    def _memory_ranker(self, agent: Loaded[Agent]) -> Any:
+        """With ``longTerm.store: pipeline:x``, recall ranks memories with that pipeline's index (BM25 or embeddings)."""
+        store = agent.doc.spec.memory.long_term.store if agent.doc.spec.memory and agent.doc.spec.memory.long_term else None
+        if not store:
+            return None
+        lp = self.bundle.pipelines.get(Ref.parse(store).name)
+        if lp is None:
+            raise RunError(f"{store} does not resolve; run uaps validate")
+        spec = lp.doc.spec
+        embedder = self.embedder
+        if spec.index.type == "embedding" and embedder is None and spec.index.model:
+            embedder = retrieval.openai_embedder(resolve_model(self.bundle, spec.index.model, self.environment))
+
+        def rank(texts: list[str], query: str) -> list[float]:
+            if spec.index.type == "bm25" or embedder is None:
+                return retrieval.BM25(texts).scores(query)
+            qv, *vs = embedder([query, *texts])
+            return [retrieval._cosine(qv, v) for v in vs]
+
+        return rank
 
     @property
     def memory_store(self) -> Any:
@@ -375,7 +431,13 @@ class Engine:
         if step.type == "remote-agent":
             if self.remote_agent is None or step.remote_agent is None:
                 raise UnsupportedFeature("remote-agent steps need an A2A client; none is configured")
-            return await self.remote_agent(step.remote_agent.card, step.remote_agent.skill, args), "succeeded"
+            self.trace.add("a2a.call", step.remote_agent.card, step=step.id)
+            try:
+                return await self.remote_agent(step.remote_agent.card, step.remote_agent.skill, args), "succeeded"
+            except RunError:
+                raise
+            except Exception as e:  # network and protocol errors become step failures, so onError applies
+                raise RunError(f"remote agent at {step.remote_agent.card} failed: {type(e).__name__}: {e}") from e
         if step.type == "human":
             h = step.human
             assert h is not None

@@ -46,6 +46,7 @@ class Scenario:
     error: str | None = None  # substring of the exception type name and message
     handoff: str | None = None
     check: Callable[[Any], str | None] | None = None  # extra check on the RunResult; returns an error message
+    remote: bool = False  # give the run a fake A2A client that answers {"answer": "remote: <question or message>"}
 
 
 def _final(answer: str) -> Final:
@@ -90,6 +91,11 @@ SCENARIOS: list[Scenario] = [
     Scenario("memory-remember-recall", "Long-term memory saves a fact and recalls it", "agent:keeper", {"message": "hi"},
              script=lambda: Script({"keeper": _memory_policy}), output={"answer": "The user's favourite colour is teal."},
              tool_calls=["memory:remember", "memory:recall"]),
+    Scenario("a2a-handoff", "A handoff to a remote A2A agent makes its answer the final answer", "agent:delegator", {"message": "hi"},
+             script=lambda: Script({"delegator": [Call("a2a:https://remote.example/.well-known/agent-card.json", {"message": "ping"})]}),
+             output={"answer": "remote: ping"}, remote=True),
+    Scenario("workflow-remote-agent", "A remote-agent step calls an A2A agent with the step's input", "workflow:remote", {"question": "why"},
+             output={"answer": "remote: why"}, remote=True),
     Scenario("input-defaults", "Input defaults from the input schema are applied", "agent:solo", {"message": "hi"},
              script=lambda: Script({"solo": lambda run: _final(run.input["style"])}),
              output={"answer": "plain"}),
@@ -143,6 +149,11 @@ def _echo_then_answer(run: Any) -> Any:
     return _final(res[0]["result"]["text"] if res else "no result")
 
 
+async def _fake_remote(card: str, skill: str | None, args: Any) -> Any:
+    text = args.get("question") or args.get("message") if isinstance(args, dict) else args
+    return {"answer": f"remote: {text}"}
+
+
 def _memory_policy(run: Any) -> Any:
     if run.turn == 0:
         return Call("memory:remember", {"text": "The user's favourite colour is teal."})
@@ -187,7 +198,8 @@ def run_scenario(adapter: Adapter, bundle: ProjectBundle, sc: Scenario) -> Scena
     handler = approvals if approvals is not None else deny_all
     problems: list[str] = []
     try:
-        res = adapter.run(bundle, sc.target, sc.input, script=sc.script(), approvals=handler, memory_store=InMemoryStore())
+        extra: dict[str, Any] = {"remote_agent": _fake_remote} if sc.remote else {}
+        res = adapter.run(bundle, sc.target, sc.input, script=sc.script(), approvals=handler, memory_store=InMemoryStore(), **extra)
     except Exception as e:  # noqa: BLE001 - scenarios compare errors
         text = f"{type(e).__name__}: {e}"
         if sc.error is None:

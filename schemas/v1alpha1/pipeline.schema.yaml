@@ -1,0 +1,56 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://uaps.imbibe.ai/schemas/v1alpha1/pipeline.schema.yaml
+title: UAPS Pipeline (pipelines/<name>.yaml)
+description: >
+  A retrieval (RAG) pipeline: which documents to read, how to split them,
+  how to index them and how many passages to return. Agents list pipelines in
+  spec.knowledge and get one search tool per pipeline.
+type: object
+required: [apiVersion, kind, metadata, spec]
+additionalProperties: false
+properties:
+  apiVersion: { $ref: "common.schema.yaml#/$defs/apiVersion" }
+  kind: { const: Pipeline }
+  metadata: { $ref: "common.schema.yaml#/$defs/metadata" }
+  spec:
+    type: object
+    required: [sources]
+    additionalProperties: false
+    patternProperties:
+      "^x-": {}
+    properties:
+      description:
+        description: What the documents are about. The search tool's description, so the model knows when to use it.
+        type: string
+        maxLength: 1024
+      sources:
+        description: Files to index, as glob patterns relative to the project root (Markdown, text, JSON Lines).
+        type: array
+        minItems: 1
+        items:
+          type: object
+          required: [path]
+          additionalProperties: false
+          properties:
+            path: { type: string }
+            format: { enum: [text, markdown, jsonl], description: "Default from the file suffix; jsonl reads one document per line from a text field." }
+            textField: { type: string, default: text }
+      chunking:
+        type: object
+        additionalProperties: false
+        properties:
+          strategy: { enum: [paragraph, fixed], default: paragraph }
+          size: { type: integer, minimum: 50, default: 800, description: "Maximum characters per chunk." }
+          overlap: { type: integer, minimum: 0, default: 0 }
+      index:
+        type: object
+        additionalProperties: false
+        properties:
+          type: { enum: [bm25, embedding], default: bm25 }
+          model: { $ref: "common.schema.yaml#/$defs/modelRef", description: "Embedding model profile (type embedding)." }
+      retrieval:
+        type: object
+        additionalProperties: false
+        properties:
+          k: { type: integer, minimum: 1, maximum: 50, default: 4 }
+          minScore: { type: number }
