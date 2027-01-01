@@ -1,0 +1,175 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://agentspec.imbibe.ai/schemas/v1alpha1/project.schema.yaml
+title: Agent Spec Project manifest (agent-project.yaml)
+description: >
+  The one required Agent Spec file. It names the project, declares compatibility,
+  model aliases, external skill and MCP sources, environments and build targets.
+  Agents, tools, workflows and eval suites are discovered from their own files.
+type: object
+required: [apiVersion, kind, metadata, spec]
+additionalProperties: false
+properties:
+  apiVersion: { $ref: "common.schema.yaml#/$defs/apiVersion" }
+  kind: { const: Project }
+  metadata: { $ref: "common.schema.yaml#/$defs/metadata" }
+  spec:
+    type: object
+    required: [agentspec]
+    additionalProperties: false
+    patternProperties:
+      "^x-": {}
+    properties:
+      agentspec:
+        description: Range of Agent Spec versions this project is written against (PEP 440 style).
+        type: string
+        examples: [">=0.1,<0.2"]
+
+      license: { type: string }
+      owners:
+        type: array
+        items: { type: string }
+
+      runtime:
+        type: object
+        additionalProperties: false
+        properties:
+          python: { type: string, examples: [">=3.11"] }
+
+      paths:
+        description: Override the default discovery folders.
+        type: object
+        additionalProperties: false
+        properties:
+          agents:    { type: string, default: agents }
+          skills:    { type: string, default: skills }
+          tools:     { type: string, default: tools }
+          workflows: { type: string, default: workflows }
+          prompts:   { type: string, default: prompts }
+          pipelines: { type: string, default: pipelines }
+          evals:     { type: string, default: evals }
+          policies:  { type: string, default: policies }
+          deployment: { type: string, default: deployment }
+          build:     { type: string, default: build }
+
+      lifecycle:
+        description: Where lifecycle artifacts live. Spec Kit users can point these at .specify/.
+        type: object
+        additionalProperties: false
+        properties:
+          constitution: { type: string, default: specs/constitution.md }
+          specs: { type: string, default: specs }
+          requirementIdPattern: { type: string, default: "REQ-[0-9]{3,}" }
+
+      entrypoint:
+        description: What runs when the app is invoked.
+        oneOf:
+          - { $ref: "common.schema.yaml#/$defs/agentRef" }
+          - { $ref: "common.schema.yaml#/$defs/workflowRef" }
+
+      models:
+        description: Named model profiles. Agents refer to them as model:<alias>.
+        type: object
+        propertyNames: { $ref: "common.schema.yaml#/$defs/name" }
+        additionalProperties: { $ref: "common.schema.yaml#/$defs/modelConfig" }
+
+      skills:
+        description: >
+          Skills from outside this repo. Local skills under paths.skills are found
+          automatically. SKILL.md itself is never modified; pins live here.
+        type: array
+        items:
+          type: object
+          required: [name, source]
+          additionalProperties: false
+          properties:
+            name: { $ref: "common.schema.yaml#/$defs/name" }
+            source:
+              oneOf:
+                - type: object
+                  required: [path]
+                  additionalProperties: false
+                  properties:
+                    path: { type: string }
+                - type: object
+                  required: [git, commit]
+                  additionalProperties: false
+                  properties:
+                    git: { type: string, description: "Repository URL." }
+                    commit: { type: string, pattern: "^[0-9a-f]{40}$", description: "Full commit SHA. Remote skills must be pinned." }
+                    subdir: { type: string }
+            sha256:
+              type: string
+              pattern: "^[0-9a-f]{64}$"
+              description: Optional content hash of the skill folder, checked on install.
+
+      mcpServers:
+        description: MCP servers the app's agents may connect to. Tools are referenced as mcp:<server>/<tool>.
+        type: array
+        items:
+          type: object
+          required: [name, transport]
+          additionalProperties: false
+          patternProperties:
+            "^x-": {}
+          properties:
+            name: { $ref: "common.schema.yaml#/$defs/name" }
+            transport: { enum: [stdio, streamable-http] }
+            command: { type: string }
+            args: { type: array, items: { type: string } }
+            url: { type: string }
+            protocolVersion:
+              type: string
+              pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              examples: ["2026-07-28"]
+            auth:
+              type: object
+              additionalProperties: false
+              properties:
+                type: { enum: [none, bearer, oauth] }
+                token: { $ref: "common.schema.yaml#/$defs/secretRef" }
+            allowTools:
+              description: If set, only these tools from the server can be bound. Default is none.
+              type: array
+              items: { type: string }
+          allOf:
+            - if: { properties: { transport: { const: stdio } } }
+              then: { required: [command] }
+            - if: { properties: { transport: { const: streamable-http } } }
+              then: { required: [url] }
+
+      environments:
+        type: object
+        propertyNames: { $ref: "common.schema.yaml#/$defs/name" }
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          properties:
+            variables: { $ref: "common.schema.yaml#/$defs/stringMap" }
+            secrets:
+              type: array
+              items: { $ref: "common.schema.yaml#/$defs/secretRef" }
+            models:
+              description: Per-environment overrides of model aliases.
+              type: object
+              additionalProperties: { $ref: "common.schema.yaml#/$defs/modelConfig" }
+
+      targets:
+        description: Build targets this project promises to support.
+        type: array
+        items: { enum: [langgraph, openai-agents, crewai, google-adk, oracle-agentspec] }
+        uniqueItems: true
+
+      tracing:
+        type: object
+        additionalProperties: false
+        properties:
+          enabled: { type: boolean, default: true }
+          exporter: { enum: [otlp, console, none], default: console }
+          endpoint: { type: string }
+          conventions:
+            description: Trace attribute conventions. Only OpenTelemetry GenAI for now.
+            const: opentelemetry-genai
+          captureContent:
+            description: Record prompt and completion text in spans. Off by default.
+            type: boolean
+            default: false

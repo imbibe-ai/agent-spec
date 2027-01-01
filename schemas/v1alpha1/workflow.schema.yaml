@@ -1,0 +1,121 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://agentspec.imbibe.ai/schemas/v1alpha1/workflow.schema.yaml
+title: Agent Spec Workflow (workflows/<name>.yaml)
+description: >
+  A multi-step process over agents, tools, sub-workflows, remote A2A agents and
+  people. Steps form a directed acyclic graph through `needs`: steps whose needs
+  are met run in parallel, a step with `when` is skipped if its condition is
+  false, and `loop` repeats one step. Expressions use ${{ ... }}; the expression
+  language itself is an open decision (CEL is the leading candidate).
+type: object
+required: [apiVersion, kind, metadata, spec]
+additionalProperties: false
+properties:
+  apiVersion: { $ref: "common.schema.yaml#/$defs/apiVersion" }
+  kind: { const: Workflow }
+  metadata: { $ref: "common.schema.yaml#/$defs/metadata" }
+  spec:
+    type: object
+    required: [steps]
+    additionalProperties: false
+    patternProperties:
+      "^x-": {}
+    properties:
+      input:  { $ref: "common.schema.yaml#/$defs/jsonSchema" }
+      output:
+        description: Output schema plus where each output field comes from.
+        type: object
+        additionalProperties: false
+        properties:
+          schema: { $ref: "common.schema.yaml#/$defs/jsonSchema" }
+          from:
+            type: object
+            additionalProperties: { $ref: "#/$defs/expression" }
+      state:
+        description: Named state keys shared across steps, each with a schema.
+        type: object
+        additionalProperties: { $ref: "common.schema.yaml#/$defs/jsonSchema" }
+      onError: { $ref: "#/$defs/errorPolicy" }
+      timeoutSeconds: { type: number, minimum: 0 }
+      steps:
+        type: array
+        minItems: 1
+        items: { $ref: "#/$defs/step" }
+
+$defs:
+  expression:
+    type: string
+    pattern: "^\\$\\{\\{.*\\}\\}$"
+
+  errorPolicy:
+    type: object
+    additionalProperties: false
+    properties:
+      strategy: { enum: [fail, continue, retry], default: fail }
+      maxRetries: { type: integer, minimum: 0 }
+
+  step:
+    type: object
+    required: [id, type]
+    additionalProperties: false
+    patternProperties:
+      "^x-": {}
+    properties:
+      id: { $ref: "common.schema.yaml#/$defs/name" }
+      name: { type: string }
+      type: { enum: [agent, tool, workflow, remote-agent, human] }
+      needs:
+        type: array
+        items: { $ref: "common.schema.yaml#/$defs/name" }
+        uniqueItems: true
+      when: { $ref: "#/$defs/expression" }
+      with:
+        description: Inputs to the step, as literal values or expressions.
+        type: object
+      writes:
+        description: State keys this step sets, mapped from its output.
+        type: object
+        additionalProperties: { $ref: "#/$defs/expression" }
+      loop:
+        type: object
+        required: [until, maxIterations]
+        additionalProperties: false
+        properties:
+          until: { $ref: "#/$defs/expression" }
+          maxIterations: { type: integer, minimum: 1, maximum: 100 }
+      onError: { $ref: "#/$defs/errorPolicy" }
+      timeoutSeconds: { type: number, minimum: 0 }
+
+      agent:    { $ref: "common.schema.yaml#/$defs/agentRef" }
+      tool:     { $ref: "common.schema.yaml#/$defs/toolRef" }
+      workflow: { $ref: "common.schema.yaml#/$defs/workflowRef" }
+      remoteAgent:
+        type: object
+        required: [card]
+        additionalProperties: false
+        properties:
+          card: { type: string, description: "URL of the remote agent's A2A Agent Card." }
+          skill: { type: string, description: "A2A skill id to invoke." }
+      human:
+        description: A human approval or input step.
+        type: object
+        required: [prompt]
+        additionalProperties: false
+        properties:
+          prompt: { type: string }
+          kind: { enum: [approve, input, review], default: approve }
+          approvers: { type: array, items: { type: string } }
+          timeoutSeconds: { type: number, minimum: 0 }
+          onReject: { enum: [fail, skip-dependents], default: fail }
+          inputSchema: { $ref: "common.schema.yaml#/$defs/jsonSchema" }
+    allOf:
+      - if: { properties: { type: { const: agent } } }
+        then: { required: [agent] }
+      - if: { properties: { type: { const: tool } } }
+        then: { required: [tool] }
+      - if: { properties: { type: { const: workflow } } }
+        then: { required: [workflow] }
+      - if: { properties: { type: { const: remote-agent } } }
+        then: { required: [remoteAgent] }
+      - if: { properties: { type: { const: human } } }
+        then: { required: [human] }

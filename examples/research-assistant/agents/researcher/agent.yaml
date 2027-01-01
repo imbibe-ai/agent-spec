@@ -1,0 +1,52 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Agent
+metadata:
+  name: researcher
+  version: 0.1.0
+  description: Searches for papers and extracts key findings.
+spec:
+  role: Find the most relevant recent papers on a topic and extract their key findings.
+  instructions:
+    file: instructions.md
+  model: model:default
+  strategy: tool-loop
+  tools:
+    - mcp:arxiv/search_papers
+    - mcp:arxiv/read_paper
+    - tool:citation-formatter
+  skills:
+    - skill:literature-review
+  handoffs:
+    - agent:writer
+  memory:
+    conversation: { enabled: true, maxTurns: 20 }
+    longTerm: { enabled: false }
+  input:
+    type: object
+    required: [topic]
+    properties:
+      topic: { type: string }
+      maxPapers: { type: integer, minimum: 1, maximum: 20, default: 5 }
+  output:
+    type: object
+    required: [papers]
+    properties:
+      papers:
+        type: array
+        items:
+          type: object
+          required: [title, citation, findings]
+          properties:
+            title: { type: string }
+            citation: { type: string }
+            findings: { type: array, items: { type: string } }
+  permissions:
+    network:
+      allow: []                     # only the model endpoint and the arxiv MCP server
+    filesystem:
+      read: []
+      write: []
+    requireApprovalFor: [write, external]
+    limits: { maxToolCalls: 30, maxTokensPerRun: 200000, timeoutSeconds: 300 }
+  guardrails:
+    - { name: builtin/pii-redaction, stage: output, onFail: redact }

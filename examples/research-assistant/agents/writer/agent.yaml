@@ -1,0 +1,23 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Agent
+metadata:
+  name: writer
+  version: 0.1.0
+spec:
+  role: Turn extracted findings into a short, cited summary.
+  instructions:
+    text: >
+      Write a summary of at most 300 words from the findings you are given.
+      Cite every claim with the citation provided. Do not add facts.
+  model: model:default
+  strategy: single-turn
+  input:
+    type: object
+    required: [papers]
+    properties:
+      papers: { type: array }
+  output:
+    type: object
+    required: [summary]
+    properties:
+      summary: { type: string, maxLength: 3000 }

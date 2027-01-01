@@ -1,0 +1,137 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Imbibe AI, A Data Glacier Company. Agent Spec: Universal Specification for Agentic AI Development." width="100%">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-D47A2A?style=flat-square&labelColor=2B0B00"></a>
+  <img alt="Status: Phase 1 draft" src="https://img.shields.io/badge/status-phase%201%20draft-8B5CF6?style=flat-square&labelColor=2B0B00">
+  <img alt="Spec: v1alpha1" src="https://img.shields.io/badge/spec-v1alpha1-0066FF?style=flat-square&labelColor=2B0B00">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-00D4FF?style=flat-square&labelColor=2B0B00">
+</p>
+
+<p align="center"><b>Imbibe AI</b> · An open-source initiative</p>
+
+---
+
+**Agent Spec** is an open, framework-neutral specification and toolkit for building LLM and agentic AI applications the same way every time: one project manifest, typed agent, tool, workflow and evaluation files, and builds to the runtime you already use.
+
+It is **not** another agent runtime. It composes the open standards that already exist and adds only what none of them cover.
+
+> **Status: Phase 1 (research and proposal).** This repository currently holds the research, the proposed architecture and draft `v1alpha1` schemas for review. There is no SDK or CLI yet. See the [roadmap](ROADMAP.md).
+
+## Why
+
+Agent projects today are spread across a coding-agent file (AGENTS.md), skills (Agent Skills), tool servers (MCP), framework code (LangGraph, OpenAI Agents SDK, CrewAI, Google ADK) and whichever eval tool the team picked. Each piece validates itself. Nothing says *this app is these agents, skills, tools, prompts, models, evals and policies*, and checks that they fit together.
+
+Agent Spec fills that gap:
+
+| Agent Spec adds | Agent Spec reuses, unchanged |
+|---|---|
+| A project manifest (`agent-project.yaml`) | [AGENTS.md](https://agents.md/) for coding-agent context |
+| Cross-reference validation across all files | [Agent Skills](https://agentskills.io/specification) for skills |
+| A declarative permission and approval model | [MCP](https://modelcontextprotocol.io/) for tools |
+| Tool-neutral eval suites linked to requirements | [A2A](https://aaif.io/) Agent Cards for agent discovery |
+| A portable core with declared per-framework loss | [OpenTelemetry GenAI](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/) for traces and eval results |
+| Evaluate and Release stages for the lifecycle | [GitHub Spec Kit](https://github.com/github/spec-kit) for constitution → specify → plan → tasks → implement |
+
+> **A note on the name.** Oracle publishes the [Open Agent Specification](https://github.com/oracle/agent-spec), also called "Agent Spec", which defines portable agents and flows. This project is a different, project-level layer; we plan to **export to** Oracle's format rather than compete with it. Naming is an open decision (D1) in the [competitive analysis](docs/research/01-competitive-analysis.md#decisions-this-raises).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph Project["Your project"]
+    M[agent-project.yaml]
+    A[agents/*.yaml]
+    S[skills/*/SKILL.md]
+    T[tools/*.yaml + MCP servers]
+    W[workflows/*.yaml]
+    E[evals/*/eval.yaml]
+  end
+  M --> V{{agent-spec validate}}
+  A & S & T & W & E --> V
+  V --> EV{{agent-spec evaluate}}
+  V --> B{{agent-spec build --target}}
+  B --> LG[LangGraph]
+  B --> OA[OpenAI Agents SDK]
+  B --> CR[CrewAI]
+  B --> ADK[Google ADK]
+  EV --> OT[(OpenTelemetry)]
+```
+
+## Project layout
+
+```text
+my-project/
+├── agent-project.yaml     # the one required file
+├── AGENTS.md              # AGENTS.md standard
+├── specs/                 # constitution, requirements (REQ-001 …), plans, tasks
+├── agents/<name>/agent.yaml
+├── skills/<name>/SKILL.md # Agent Skills standard
+├── tools/                 # native tool contracts + mcp-servers.yaml
+├── workflows/
+├── prompts/               # Dotprompt, Prompty or Markdown
+├── pipelines/             # RAG and other LLM-app pipelines
+├── evals/<suite>/eval.yaml + datasets/
+├── policies/  deployment/  src/  tests/
+└── build/                 # generated per target, git-ignored
+```
+
+Why each folder is there, and what changed from the first proposal: [docs/proposal/04-project-structure.md](docs/proposal/04-project-structure.md).
+
+## A taste of the format
+
+```yaml
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Agent
+metadata:
+  name: researcher
+  version: 0.1.0
+spec:
+  role: Find relevant recent papers on a topic and extract their key findings.
+  instructions: { file: instructions.md }
+  model: model:default
+  tools:
+    - mcp:arxiv/search_papers
+    - tool:citation-formatter
+  skills: [skill:literature-review]
+  handoffs: [agent:writer]
+  permissions:
+    network: { allow: [] }
+    requireApprovalFor: [write, external]
+```
+
+The full worked example is in [`examples/research-assistant/`](examples/research-assistant/).
+
+## Try the draft schemas
+
+```bash
+pip install -r requirements-dev.txt
+python scripts/validate_examples.py
+pytest tests/
+```
+
+## Phase 1 documents
+
+1. [Competitive analysis](docs/research/01-competitive-analysis.md): what each existing standard and framework covers, with sources
+2. [Gap analysis](docs/research/02-gap-analysis.md): what is missing, and what Agent Spec should not do
+3. [Architecture and specification boundaries](docs/proposal/03-architecture.md)
+4. [Universal project structure](docs/proposal/04-project-structure.md)
+5. [Initial schemas](docs/proposal/05-schemas.md): Project, Agent, Skill, Tool, Workflow, EvalSuite
+6. [Roadmap and MVP scope](ROADMAP.md)
+
+## Principles
+
+Prefer existing standards · vendor and framework neutrality · security by default, with explicit permissions · human-readable YAML, machine-readable JSON Schema · reproducible builds · fail loudly instead of dropping features silently · community governance.
+
+## Contributing
+
+This is an early proposal and feedback is the most useful contribution right now. Open an issue on any of the open questions in the Phase 1 documents. CONTRIBUTING.md, GOVERNANCE.md and SECURITY.md arrive in Phase 2.
+
+## License
+
+[Apache License 2.0](LICENSE).
+
+---
+
+<p align="center"><sub><b>Imbibe AI</b> · A Data Glacier Company · Define Once. Build Consistently. Execute Anywhere.</sub></p>

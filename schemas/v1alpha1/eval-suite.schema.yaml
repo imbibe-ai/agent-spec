@@ -1,0 +1,111 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://agentspec.imbibe.ai/schemas/v1alpha1/eval-suite.schema.yaml
+title: Agent Spec EvalSuite (evals/<suite>/eval.yaml)
+description: >
+  A tool-neutral evaluation definition. It says what to evaluate (target,
+  dataset, metrics, thresholds, budgets, requirements covered). How metrics are
+  computed is delegated to a runner (built-in, promptfoo, ragas, deepeval,
+  inspect, openai-evals). Results are reported with OpenTelemetry
+  gen_ai.evaluation.* attribute names.
+type: object
+required: [apiVersion, kind, metadata, spec]
+additionalProperties: false
+properties:
+  apiVersion: { $ref: "common.schema.yaml#/$defs/apiVersion" }
+  kind: { const: EvalSuite }
+  metadata: { $ref: "common.schema.yaml#/$defs/metadata" }
+  spec:
+    type: object
+    required: [target, dataset, metrics]
+    additionalProperties: false
+    patternProperties:
+      "^x-": {}
+    properties:
+      target: { $ref: "common.schema.yaml#/$defs/targetRef" }
+      covers:
+        description: Requirement ids from specs/ this suite proves. Used for traceability reports.
+        type: array
+        items: { $ref: "common.schema.yaml#/$defs/requirementRef" }
+      runner:
+        enum: [builtin, promptfoo, ragas, deepeval, inspect, openai-evals]
+        default: builtin
+      dataset:
+        type: object
+        required: [path]
+        additionalProperties: false
+        properties:
+          path: { type: string, description: "Relative to the suite folder." }
+          format: { enum: [jsonl, csv, yaml], default: jsonl }
+          fields:
+            description: Column names in the dataset.
+            type: object
+            additionalProperties: false
+            properties:
+              input: { type: string, default: input }
+              expected: { type: string, default: expected }
+              context: { type: string, default: context }
+              id: { type: string, default: id }
+      repetitions:
+        description: Runs per case, for pass^k style consistency checks.
+        type: integer
+        minimum: 1
+        default: 1
+      metrics:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          required: [name, metric, category]
+          additionalProperties: false
+          properties:
+            name: { $ref: "common.schema.yaml#/$defs/name" }
+            category:
+              enum: [correctness, grounding, hallucination, safety, robustness, latency, cost, tool-use]
+            metric:
+              description: >
+                <runner>/<metric>. Built-ins planned for the MVP: builtin/exact-match,
+                builtin/contains, builtin/regex, builtin/json-schema, builtin/llm-judge,
+                builtin/tool-called. Others are passed through to their runner,
+                e.g. ragas/faithfulness, deepeval/hallucination, promptfoo/llm-rubric.
+              type: string
+              pattern: "^[a-z0-9-]+/[a-z0-9_-]+$"
+            params: { type: object }
+            judge:
+              description: Model used by judge-style metrics.
+              $ref: "common.schema.yaml#/$defs/model"
+            threshold:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                min: { type: number }
+                max: { type: number }
+                passRate: { type: number, minimum: 0, maximum: 1, description: "Share of cases that must pass." }
+      budgets:
+        description: Limits on latency, tokens and cost. Breaching one fails the suite.
+        type: object
+        additionalProperties: false
+        properties:
+          latencyMsP95: { type: number, minimum: 0 }
+          inputTokensPerCase: { type: number, minimum: 0 }
+          outputTokensPerCase: { type: number, minimum: 0 }
+          costUsdPerCase: { type: number, minimum: 0 }
+      regression:
+        type: object
+        additionalProperties: false
+        properties:
+          baseline: { type: string, description: "Path to a previous results file, or a git ref." }
+          maxDrop: { type: number, minimum: 0, description: "Largest allowed drop per metric versus baseline." }
+      gate:
+        description: Whether this suite blocks the Evaluate stage of the lifecycle.
+        type: boolean
+        default: true
+      report:
+        type: object
+        additionalProperties: false
+        properties:
+          formats:
+            type: array
+            items: { enum: [json, junit, markdown] }
+            default: [json]
+          otel: { type: boolean, default: false, description: "Emit gen_ai.evaluation.* attributes to the tracing exporter." }
