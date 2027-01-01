@@ -1,0 +1,114 @@
+# Portability matrix
+
+How each build target supports each portable feature. Generated from the adapters' own support tables with `agent-spec portability --markdown`; a test keeps this page in step with the code.
+
+- **native**: the framework's own mechanism.
+- **emulated**: the Agent Spec runtime provides the behaviour around or inside the framework, with the same semantics on every target.
+- **not enforced**: the target cannot enforce it; the build report lists every use so a reviewer can see it.
+- **no**: `agent-spec build` fails with AS700 if the project uses it.
+
+Every target runs agents in its own framework. Approvals, call limits, guardrails, skills and input/output contracts go through one shared tool and agent layer so they behave the same everywhere; the conformance suite checks that.
+
+| Feature | LangGraph | OpenAI Agents SDK | CrewAI | Google ADK |
+|---|---|---|---|---|
+| `agent.instructions` System instructions, role, goal and responsibilities | native | native | native | native |
+| `agent.model` Model profile by alias with per-environment ids | native | native | native | native |
+| `agent.tools.native` Native tools (tools/*.yaml, Python functions) | native | native | native | native |
+| `agent.tools.mcp` MCP tools from servers in the manifest | native | native | native | native |
+| `agent.structured-output` Output validated against the agent's output schema | emulated | native | emulated | emulated |
+| `agent.handoffs` Handing the conversation to another agent | emulated | native | emulated | native |
+| `agent.skills` Agent Skills (SKILL.md) with progressive disclosure | emulated | emulated | emulated | emulated |
+| `agent.guardrails` Input and output guardrails | emulated | emulated | emulated | emulated |
+| `agent.memory.long-term` Long-term memory stores | **no** | **no** | **no** | **no** |
+| `agent.knowledge` Retrieval pipelines (knowledge) | **no** | **no** | **no** | **no** |
+| `agent.a2a-handoff` Handoffs to remote A2A agents | **no** | **no** | **no** | **no** |
+| `agent.a2a-expose` Publishing the agent over A2A | **no** | **no** | **no** | **no** |
+| `agent.strategy.plan-and-execute` The plan-and-execute strategy hint | emulated | emulated | emulated | emulated |
+| `tool.approval` Human approval before tool calls (effective rules, SPECIFICATION.md §5.2) | emulated | emulated | emulated | emulated |
+| `tool.http` Native tools implemented as HTTP calls | emulated | emulated | emulated | emulated |
+| `limits.max-tool-calls` permissions.limits.maxToolCalls | emulated | emulated | emulated | emulated |
+| `limits.timeout` permissions.limits.timeoutSeconds | emulated | emulated | emulated | emulated |
+| `limits.max-tokens` permissions.limits.maxTokensPerRun | not enforced | not enforced | not enforced | not enforced |
+| `permissions.network` permissions.network.allow | not enforced | not enforced | not enforced | not enforced |
+| `permissions.filesystem` permissions.filesystem read/write scopes | not enforced | not enforced | not enforced | not enforced |
+| `workflow.sequential` Steps ordered by needs | native | emulated | emulated | emulated |
+| `workflow.parallel` Steps whose needs are met run in parallel | native | emulated | emulated | emulated |
+| `workflow.conditional` Steps with when | emulated | emulated | emulated | emulated |
+| `workflow.loop` Steps with loop | emulated | emulated | emulated | emulated |
+| `workflow.human` Human approval and input steps | native | emulated | emulated | emulated |
+| `workflow.subworkflow` Steps that run another workflow | native | emulated | emulated | emulated |
+| `workflow.tool-step` Steps that call a tool directly | native | emulated | emulated | emulated |
+| `workflow.remote-agent` Steps that call a remote A2A agent | **no** | **no** | **no** | **no** |
+| `workflow.error-policy` onError retry and continue | emulated | emulated | emulated | emulated |
+
+### LangGraph
+
+- `agent.structured-output`: the agent is asked for JSON in its final message and the runtime validates it; response_format is not used because it costs a second model call
+- `agent.handoffs`: a transfer_to_<agent> tool with return_direct runs the target agent and returns its answer
+- `agent.tools.mcp`: called through the Agent Spec MCP client (not langchain-mcp-adapters) and wrapped as StructuredTool
+- `agent.skills`: skill names and descriptions are added to the prompt; a load_skill tool returns SKILL.md bodies
+- `agent.guardrails`: built-in guardrails run in the Agent Spec runtime around the agent
+- `tool.approval`: the Agent Spec tool wrapper asks for approval before the call
+- `limits.max-tool-calls`: counted by the tool wrapper; recursion_limit is also set
+- `limits.max-tokens`: usage is recorded but not enforced
+- `permissions.network`: LangGraph has no network sandbox
+- `permissions.filesystem`: LangGraph has no filesystem sandbox
+- `agent.strategy.plan-and-execute`: treated as tool-loop
+- `workflow.conditional`: evaluated inside the step's node; a skipped node still runs and records status skipped, so joins behave the same
+- `workflow.loop`: repeated inside the step's node
+- `workflow.error-policy`: retry and continue are handled inside the step's node
+- `workflow.human`: interrupt() with an in-memory checkpointer; run() answers each interrupt with your approval handler and resumes
+
+### OpenAI Agents SDK
+
+- `agent.tools.mcp`: MCP tools are called through the Agent Spec MCP client and exposed as FunctionTools, so approvals and limits apply the same way as on other targets
+- `agent.skills`: skill names and descriptions are added to the instructions; a load_skill function tool returns SKILL.md bodies
+- `agent.guardrails`: built-in guardrails run in the Agent Spec runtime around Runner.run, not as SDK guardrails
+- `tool.approval`: the Agent Spec tool wrapper asks for approval before the call; the SDK's needs_approval (which pauses the run) is not used
+- `limits.max-tool-calls`: counted by the tool wrapper; max_turns is also set to maxToolCalls + 2
+- `limits.max-tokens`: token usage is recorded but a run is not stopped when it passes maxTokensPerRun
+- `permissions.network`: the SDK has no network sandbox
+- `permissions.filesystem`: the SDK has no filesystem sandbox
+- `agent.strategy.plan-and-execute`: treated as tool-loop
+- `workflow.sequential`: workflows run in the Agent Spec reference runtime; each agent step is one Runner.run
+- `workflow.human`: human steps call the approval handler you pass to run()
+
+### CrewAI
+
+- `agent.instructions`: the role is CrewAI's role, the goal (or role) its goal, and the instructions its backstory
+- `agent.structured-output`: the task asks for JSON matching the output schema and the runtime validates it; output_pydantic is not used because it needs a Python model
+- `agent.handoffs`: emulated as a transfer_to_<agent> tool with result_as_answer; CrewAI delegation (allow_delegation) needs every agent in one crew
+- `agent.tools.mcp`: called through the Agent Spec MCP client and wrapped as BaseTool
+- `agent.skills`: skill names and descriptions are added to the backstory; a load_skill tool returns SKILL.md bodies (CrewAI's own skills field is not used yet)
+- `agent.guardrails`: built-in guardrails run in the Agent Spec runtime, not as task guardrails
+- `tool.approval`: the Agent Spec tool wrapper asks for approval before the call
+- `limits.max-tool-calls`: counted by the tool wrapper; max_iter is also set
+- `limits.max-tokens`: usage is recorded but not enforced
+- `permissions.network`: CrewAI has no network sandbox
+- `permissions.filesystem`: CrewAI has no filesystem sandbox
+- `agent.strategy.plan-and-execute`: treated as tool-loop; CrewAI planning is not turned on
+- `workflow.sequential`: workflows run in the Agent Spec reference runtime; each agent step is one single-task crew
+- `workflow.human`: human steps call the approval handler you pass to run()
+
+### Google ADK
+
+- `agent.structured-output`: ADK's output_schema turns off tools, so the agent is asked for JSON in its final message and the runtime validates it
+- `agent.tools.mcp`: called through the Agent Spec MCP client (not McpToolset) so approvals and limits apply the same way on every target
+- `agent.handoffs`: sub_agents with ADK's transfer_to_agent; a handoff cycle keeps only the first edge because ADK agents have one parent
+- `agent.skills`: skill names and descriptions are added to the instruction; a load_skill tool returns SKILL.md bodies
+- `agent.guardrails`: built-in guardrails run in the Agent Spec runtime, not as ADK callbacks
+- `tool.approval`: the Agent Spec tool wrapper asks for approval before the call
+- `limits.max-tool-calls`: counted by the tool wrapper; RunConfig.max_llm_calls is also set
+- `limits.max-tokens`: usage is recorded but not enforced
+- `permissions.network`: ADK has no network sandbox
+- `permissions.filesystem`: ADK has no filesystem sandbox
+- `agent.strategy.plan-and-execute`: treated as tool-loop; ADK planners are not configured
+- `workflow.sequential`: workflows run in the Agent Spec reference runtime; each agent step is one ADK Runner
+- `workflow.human`: human steps call the approval handler you pass to run()
+
+## What cannot be translated, and why
+
+- **Long-term memory, knowledge and remote A2A agents** need kinds (Pipeline) or clients (A2A) that v1alpha1 does not define yet. Builds fail instead of silently dropping them.
+- **Workflows on the OpenAI Agents SDK, CrewAI and Google ADK** run in the Agent Spec reference runtime, with each agent step running natively in the framework. None of the three has a declarative graph that expresses `when` on expressions, human steps, state writes and joins the way SPECIFICATION.md §6 defines them. LangGraph does, so its workflows compile to a native `StateGraph`.
+- **Network and filesystem permissions** are declared but none of the four frameworks sandboxes them. Run builds inside a container or sandbox that enforces them.
+- **Token limits** are recorded, not enforced.

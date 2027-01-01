@@ -35,8 +35,10 @@ flowchart TB
 | `agent_spec.scaffold` | `init` and `add-*`: writes documents from templates so a new project validates with no warnings; binds tools and skills to agents with ruamel.yaml so comments survive. |
 | `agent_spec.lifecycle` | Reads `specs/` and reports each feature's stage (Constitution → Release) and requirement coverage. |
 | `agent_spec.cli` | The Typer app behind `agent-spec`. Thin: every command calls an SDK function. |
+| `agent_spec.runtime` | The reference runtime every target shares: `Engine` (agent runs, workflow steps, human steps, state, expressions, error policies), the portable tool layer (validation, approvals, call limits, tracing), guardrails, the MCP client, model and secret resolution, and scripted models for tests. |
+| `agent_spec.adapters` | Build targets: a support table per portable feature, portability checks (AS700–AS703), the build folder writer, and one executor per framework (LangGraph, OpenAI Agents SDK, CrewAI, Google ADK, plus the scripted reference target). |
 
-Later phases add `runtime`, `adapters`, `evaluation` and `conformance`; each section below is filled in by the pull request that adds it.
+Phase 7 adds `evaluation` and `conformance`.
 
 ## Validation passes
 
@@ -53,8 +55,28 @@ Later phases add `runtime`, `adapters`, `evaluation` and `conformance`; each sec
 - **MCP tool side effects are declared in the manifest** (`toolPolicies`). MCP reports tool annotations only at run time, and annotations are hints, so a static validator needs a declaration; undeclared tools are treated as `external`.
 - **Stable diagnostic codes** so CI, editors and docs can refer to rules.
 
+## Running on a framework
+
+```mermaid
+flowchart LR
+  P[ProjectBundle] --> E[Engine<br/>workflow steps · human steps · state · guardrails · I/O contracts]
+  E -->|one agent run| X[Executor<br/>LangGraph · OpenAI Agents · CrewAI · ADK]
+  X --> F[(framework agent + model)]
+  F -->|tool call| W[framework tool wrapper]
+  W --> T[PortableTool.call<br/>validate · approve · count · trace]
+  T --> I[native Python · HTTP · MCP]
+```
+
+- The **engine** owns everything the specification defines. A target only runs one agent at a time, so human steps, `when`, `loop`, `writes`, `onError`, guardrails and input/output schemas behave the same everywhere.
+- The **portable tool layer** is the one place tools run. Each framework wraps `PortableTool` in its own tool type, so effective approvals (SPECIFICATION.md §5.2) and call limits are enforced the same way on every target.
+- **LangGraph** subclasses the engine so workflows compile to a native `StateGraph` (parallel branches, joins, `interrupt()` for human steps, nested graphs), with each node calling `Engine.execute_step`.
+- **Handoffs** are native on the OpenAI Agents SDK and Google ADK and emulated as `transfer_to_<agent>` tools on LangGraph and CrewAI.
+- **Scripted models** (`agent_spec.runtime.testing.Script`) replace the LLM on every target, so the same scenario can be run on all of them without network access.
+
+`agent-spec build` writes `build/<target>/` with a copy of the project, `app.py`, `requirements.txt`, a `Dockerfile` and a build report (JSON and Markdown) listing every emulated feature, every effective tool approval and every permission the target cannot enforce. See [docs/portability.md](docs/portability.md) and [docs/adapters.md](docs/adapters.md).
+
 ## Extension points
 
 - `x-<target>` keys in documents (read only by that target's adapter).
-- Adapter plugins: Python entry points in the `agent_spec.adapters` group (Phase 6).
+- Adapter plugins: Python entry points in the `agent_spec.adapters` group; see [docs/adapters.md](docs/adapters.md).
 - Eval runner plugins: entry points in the `agent_spec.runners` group (Phase 7).

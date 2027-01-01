@@ -24,3 +24,29 @@ jobs:
       - run: pytest
       - run: agent-spec validate examples/research-assistant
       - run: cd /tmp && agent-spec init smoke && agent-spec validate --strict smoke
+
+  frameworks:
+    name: target ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [langgraph, openai-agents, crewai, google-adk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,${{ matrix.target }}]"
+      - run: pytest tests/test_frameworks.py -rs
+      - run: agent-spec build --target ${{ matrix.target }} --project examples/research-assistant
+
+  mcp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,mcp]"
+      - run: pytest tests/test_mcp.py -rs
