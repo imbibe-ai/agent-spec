@@ -1,0 +1,280 @@
+# Agent Spec Specification · v1alpha1
+
+> Status: **alpha**. `v1alpha1` may change in incompatible ways until `v1`. Every change is listed in [CHANGELOG.md](CHANGELOG.md). The JSON Schemas in [`schemas/v1alpha1/`](schemas/v1alpha1/) are normative for document shape; this document is normative for everything the schemas cannot express (discovery, references, expressions, validation rules and the build contract).
+
+The key words MUST, MUST NOT, SHOULD and MAY are to be read as described in RFC 2119.
+
+## 1. Scope
+
+Agent Spec describes an LLM or agentic application as a set of files: a project manifest, agents, native tools, workflows and evaluation suites. It reuses other standards instead of redefining them:
+
+| Concern | Standard used | What Agent Spec adds |
+|---|---|---|
+| Coding-agent instructions | [AGENTS.md](https://agents.md/) | Nothing. `init` writes one. |
+| Skills | [Agent Skills](https://agentskills.io/specification) (`SKILL.md`) | Sources, pins and which agents bind them |
+| External tools | [Model Context Protocol](https://modelcontextprotocol.io/) | Server registry, allow lists, side-effect classes |
+| Remote agents | [A2A](https://a2a-protocol.org/) Agent Cards | Handoffs and `remote-agent` steps by card URL |
+| I/O contracts | JSON Schema 2020-12 (the dialect MCP uses) | Cross-checks between steps and targets |
+| Traces and eval results | OpenTelemetry GenAI semantic conventions | Which attributes a runner reports |
+
+Out of scope: agent runtime semantics (reasoning loops), tool wire protocols, metric implementations and vector store protocols.
+
+## 2. Documents
+
+### 2.1 Envelope
+
+Every Agent Spec document is a YAML (or JSON) mapping with four keys:
+
+```yaml
+apiVersion: agentspec.imbibe.ai/v1alpha1   # MUST be exactly this for v1alpha1
+kind: Agent                                # Project | Agent | Tool | Workflow | EvalSuite
+metadata:
+  name: researcher                         # see 2.2
+  version: 0.1.0                           # optional, SemVer 2.0
+  description: ...                         # optional, ≤ 1024 characters
+  labels: {}                               # optional string map
+  annotations: {}                          # optional string map
+spec: {}                                   # kind-specific, see the schema for the kind
+```
+
+| kind | Schema | Default location |
+|---|---|---|
+| `Project` | [project.schema.yaml](schemas/v1alpha1/project.schema.yaml) | `agent-project.yaml` at the project root |
+| `Agent` | [agent.schema.yaml](schemas/v1alpha1/agent.schema.yaml) | `agents/<name>/agent.yaml` |
+| `Tool` | [tool.schema.yaml](schemas/v1alpha1/tool.schema.yaml) | `tools/<name>.yaml` |
+| `Workflow` | [workflow.schema.yaml](schemas/v1alpha1/workflow.schema.yaml) | `workflows/<name>.yaml` |
+| `EvalSuite` | [eval-suite.schema.yaml](schemas/v1alpha1/eval-suite.schema.yaml) | `evals/<name>/eval.yaml` |
+| Skill (not a kind) | [skill-frontmatter.schema.yaml](schemas/v1alpha1/skill-frontmatter.schema.yaml), a mirror of agentskills.io | `skills/<name>/SKILL.md` |
+
+### 2.2 Names
+
+Every `metadata.name`, skill name, step id, model alias and MCP server name MUST match the Agent Skills naming rule: 1–64 characters, lowercase `a-z` and `0-9`, single hyphens, no leading or trailing hyphen (`^[a-z0-9]+(-[a-z0-9]+)*$`).
+
+A component's name SHOULD equal its folder (agents, eval suites) or file stem (tools, workflows). A skill's name MUST equal its folder, as Agent Skills requires.
+
+### 2.3 Extensions
+
+Keys that start with `x-` are target-specific extensions (`x-langgraph`, `x-openai-agents`, `x-crewai`, `x-google-adk`). They are allowed only where the schema has a `^x-` pattern: on `spec` of every kind, on workflow steps, on model profiles and on MCP server entries. Tools MUST keep them unchanged when reading and writing documents. An adapter reads only its own `x-<target>` key and ignores others.
+
+## 3. Project layout and discovery
+
+1. The project root is the folder that holds `agent-project.yaml`. It is the only required file and MUST contain exactly one document of kind `Project`.
+2. The loader reads every `*.yaml` and `*.yml` file under the component paths (`spec.paths.agents`, `tools`, `workflows`, `evals`; defaults `agents`, `tools`, `workflows`, `evals`). A file whose `apiVersion` is in the `agentspec.imbibe.ai` group is indexed by `kind` and `metadata.name`; other YAML files (datasets, configuration for other tools) are ignored.
+3. An Agent Spec document outside those paths is reported (AS104) and ignored, except under `spec.paths.build`.
+4. Skills are the subfolders of `spec.paths.skills` (default `skills`) that contain a `SKILL.md`, plus the manifest's `spec.skills` entries. A manifest entry with a `path` source is loaded and checked like a local skill. A `git` source MUST pin a full 40-character commit; it is not fetched by validation.
+5. Prompts are files under `spec.paths.prompts` (default `prompts`) with one of the suffixes `.md`, `.prompt` (Dotprompt), `.prompty`, `.txt`, `.jinja`, `.j2`. A prompt's name is its `name` frontmatter key or the file stem; its version is its `version` frontmatter key. All other frontmatter belongs to the prompt format and is passed through.
+6. Two components of the same kind MUST NOT share a name (AS011).
+7. Folders named `.git`, `.venv`, `venv`, `node_modules` and `__pycache__` are never read.
+
+Recommended layout (what `agent-spec init` writes):
+
+```text
+my-project/
+├── agent-project.yaml
+├── AGENTS.md
+├── specs/constitution.md, specs/NNN-feature/{spec,clarify,plan,tasks}.md
+├── agents/<name>/{agent.yaml, instructions.md}
+├── skills/<name>/SKILL.md
+├── tools/<name>.yaml            # code in src/
+├── workflows/<name>.yaml
+├── prompts/
+├── evals/<suite>/{eval.yaml, datasets/}
+├── src/  tests/
+└── build/                       # generated, git-ignored
+```
+
+## 4. References
+
+Documents refer to each other with typed strings. The schema checks their shape; the validator checks that they resolve.
+
+| Reference | Resolves to | Example |
+|---|---|---|
+| `agent:<name>` | an `Agent` | `agent:writer` |
+| `tool:<name>` | a native `Tool` | `tool:citation-formatter` |
+| `mcp:<server>/<tool>` | a tool on an MCP server declared in the manifest | `mcp:arxiv/search_papers` |
+| `skill:<name>` | a local or manifest skill | `skill:literature-review` |
+| `workflow:<name>` | a `Workflow` | `workflow:research-pipeline` |
+| `prompt:<name>[@<version>]` | a prompt file; with a version, its frontmatter `version` MUST match | `prompt:summarize@1.2.0` |
+| `model:<alias>` | a profile under the manifest's `spec.models` | `model:default` |
+| `pipeline:<name>` | reserved for the Pipeline kind (not in v1alpha1) | `pipeline:papers-index` |
+| `secret:<NAME>` | a secret supplied by the environment at run time | `secret:OPENAI_API_KEY` |
+| `REQ-nnn` | a requirement id mentioned in a file under `spec.lifecycle.specs` | `REQ-001` |
+
+Secrets MUST be referenced, never inlined. Model ids MAY use `${ENV_VAR}`, resolved from the selected environment's `variables` or the process environment.
+
+## 5. Permissions and approvals
+
+### 5.1 Side-effect classes
+
+Every native tool MUST declare `spec.sideEffects`:
+
+| Class | Meaning |
+|---|---|
+| `none` | pure computation |
+| `read` | reads state outside the process |
+| `write` | changes state the application owns |
+| `external` | acts outside the application: sends, pays, posts, deletes |
+
+Tools of class `write` or `external` MUST declare `approval` (`never`, `first-use` or `always`). Tools of class `none` or `read` default to `never`.
+
+MCP tools are denied unless listed in the server's `allowTools`. Their class is declared in the server's `toolPolicies`; a tool with no entry MUST be treated as `external` (AS221).
+
+### 5.2 Effective approval
+
+For one tool bound to one agent, the effective approval rule is the strictest (`never` < `first-use` < `always`) of:
+
+1. the tool's own rule (`approval`, or the MCP `toolPolicies` entry);
+2. the agent's binding override (`tools: [{ref, approval}]`), which MUST NOT be looser than 1 (AS220);
+3. `always`, if the tool's side-effect class is in the agent's `permissions.requireApprovalFor` (default `[write, external]`).
+
+Build targets MUST enforce the effective rule or fail the build. They MUST list in the build report any `permissions` (network, filesystem, limits) they could not enforce.
+
+## 6. Workflows
+
+### 6.1 Execution model
+
+A workflow is a directed acyclic graph of steps. `needs` lists the steps that MUST finish before a step starts. Steps whose needs are met MAY run in parallel. A cycle is an error (AS302).
+
+| Step `type` | Runs | Required key |
+|---|---|---|
+| `agent` | one agent run | `agent` |
+| `tool` | one tool call | `tool` |
+| `workflow` | a sub-workflow; recursion is an error (AS310) | `workflow` |
+| `remote-agent` | an A2A agent by Agent Card URL | `remoteAgent` |
+| `human` | waits for a person to approve, review or provide input | `human` |
+
+For each step, in order:
+
+1. If `when` is present and evaluates falsy, the step is **skipped**: its status is `skipped`, its output is `null`, and it writes nothing. Its dependents still run.
+2. `with` is rendered (section 6.2) and passed as the target's input.
+3. If `loop` is present, the step runs again until `loop.until` is truthy, at most `loop.maxIterations` times. `loop.iteration` counts from 1.
+4. On success, each `writes` entry is evaluated and stored under its state key. Keys MUST be declared in `spec.state` (AS305).
+5. On failure, `onError` applies (`fail` stops the workflow; `continue` marks the step `failed` and goes on; `retry` runs the step again up to `maxRetries` times). The step's policy overrides the workflow's.
+
+A human step of kind `approve` that is rejected either fails the workflow (`onReject: fail`) or skips every step that depends on it (`onReject: skip-dependents`). Its output is `{approved: bool, comment?: string}`; for kind `input` it is the provided value, validated against `inputSchema`.
+
+The workflow output is the `output.from` map, rendered after all steps finish.
+
+### 6.2 Expressions
+
+Values of the form `${{ … }}` are expressions. The language is deliberately small, close to GitHub Actions expressions, so it can be translated to every target:
+
+- **Literals:** `null`, `true`, `false`, numbers, `'single'` or `"double"` quoted strings.
+- **Paths:** `workflow.input.<field>`, `steps.<id>.output[.…]`, `steps.<id>.status`, `state.<key>[.…]`, `loop.iteration`. Segments MAY contain hyphens (`steps.approve-papers.output`); `[0]` and `['key']` index lists and maps. A missing path evaluates to `null`.
+- **Operators:** `!`, `&&`, `||`, `==`, `!=`, `<`, `<=`, `>`, `>=`, parentheses. There is no arithmetic. `&&` and `||` return one of their operands. `<`-style comparisons between values that are not both numbers or both strings are `false`.
+- **Functions:** `length(x)`, `contains(haystack, needle)` (case-insensitive for strings), `startsWith(s, p)`, `endsWith(s, p)`, `join(list, sep=",")`, `coalesce(a, b, …)`, `toJSON(x)`, `fromJSON(s)`.
+- **Truthiness:** `null`, `false`, `0` and `""` are falsy; everything else, including empty lists and maps, is truthy.
+- **Rendering:** a string that is exactly one expression keeps the value's type; a string with text around expressions is interpolated to a string. Expressions inside lists and maps in `with` are rendered recursively.
+
+Scoping rules, checked by the validator:
+
+- `with` and `when` of step S MAY read `steps.X` only if X is upstream of S (reachable through `needs`) (AS304).
+- `writes` and `loop.until` of step S MAY also read `steps.S`.
+- `output.from` MAY read any step.
+- A `state.K` read by step S SHOULD be written by a step upstream of S (AS311).
+
+## 7. Evaluation
+
+An `EvalSuite` declares what to evaluate; a **runner** computes it. `target` is an agent, workflow or native tool (other kinds need a runner plugin, AS215). Each dataset case is a JSON object with at least the input field (default `input`); `id` and `expected` are optional.
+
+Metrics are named `<runner>/<metric>`. The built-in runner provides:
+
+| Metric | Passes when | Params |
+|---|---|---|
+| `builtin/exact-match` | output equals `expected` (or `expected[params.field]`) | `field`, `path` |
+| `builtin/contains` | output text contains every string in `params.values` or `expected` | `values`, `path`, `caseSensitive` |
+| `builtin/regex` | output text matches `params.pattern` | `pattern`, `path` |
+| `builtin/json-schema` | output validates against `params.schema`, or the target's output schema | `schema` |
+| `builtin/llm-judge` | the `judge` model scores the output against `params.rubric` at or above the threshold | `rubric`, `scale` |
+| `builtin/tool-called` | the run called every tool in `params.tools` | `tools`, `forbid` |
+
+A metric passes its `threshold` when the mean score is within `min`/`max` and the share of passing cases is at least `passRate`. `budgets` fail the suite when the p95 latency or the mean tokens or cost per case exceed them. `regression.maxDrop` fails a metric whose mean drops by more than that amount against the baseline results file. A suite with `gate: true` fails `agent-spec evaluate`.
+
+Results SHOULD be reported with the OpenTelemetry `gen_ai.evaluation.*` attribute names (`gen_ai.evaluation.name`, `gen_ai.evaluation.score.value`, `gen_ai.evaluation.score.label`, `gen_ai.evaluation.explanation`).
+
+## 8. Build targets
+
+`agent-spec build --target <t>` turns a valid project into a runnable application for one framework. A target:
+
+1. MUST declare which portable features it supports natively, supports by emulation, or does not support.
+2. MUST fail the build, naming the feature and the file, when the project uses a feature the target does not support. It MUST NOT drop it silently.
+3. MUST write a build report listing every emulated feature and every permission it could not enforce.
+4. MUST apply the effective approval rules of section 5.2.
+5. MUST read only its own `x-<target>` extensions.
+
+The portable feature set and each target's support are listed in [docs/portability.md](docs/portability.md).
+
+## 9. Validation rules
+
+A conforming validator MUST report every rule below with its code. **Errors** make the project invalid; **warnings** do not.
+
+| Code | Severity | Rule |
+|---|---|---|
+| `AS001` | error | File could not be read or parsed |
+| `AS002` | error | Unknown or missing kind |
+| `AS003` | error | Unsupported apiVersion |
+| `AS010` | error | Project manifest (agent-project.yaml) not found |
+| `AS011` | error | Duplicate component name |
+| `AS012` | error | More than one Project document |
+| `AS100` | error | Document does not match its JSON Schema |
+| `AS101` | warning | metadata.name does not match the file or folder name |
+| `AS102` | error | SKILL.md has no valid YAML frontmatter |
+| `AS103` | error | Skill name does not match its folder |
+| `AS104` | warning | Agent Spec document outside the discovery paths |
+| `AS105` | error | Embedded input/output schema is not a valid JSON Schema |
+| `AS201` | error | Model alias not declared in the manifest |
+| `AS202` | error | Native tool not found |
+| `AS203` | error | MCP server not declared in the manifest |
+| `AS204` | error | MCP tool not listed in the server's allowTools |
+| `AS205` | error | Skill not found |
+| `AS206` | error | Agent not found |
+| `AS207` | error | Workflow not found |
+| `AS208` | error | Prompt not found or version mismatch |
+| `AS209` | warning | Pipeline kind is not supported in v1alpha1 yet |
+| `AS210` | error | Instructions file not found |
+| `AS211` | error | Tool implementation file not found |
+| `AS212` | error | Eval dataset file not found |
+| `AS213` | error | Entrypoint does not resolve |
+| `AS214` | error | Agent hands off to itself |
+| `AS215` | warning | Reference kind not allowed or not supported here |
+| `AS220` | error | Approval override is looser than the tool's own rule |
+| `AS221` | warning | MCP tool has no declared side-effect class; treated as external |
+| `AS222` | warning | toolPolicies names a tool that allowTools does not list |
+| `AS300` | error | Duplicate step id |
+| `AS301` | error | Step needs an unknown step |
+| `AS302` | error | Step dependencies form a cycle |
+| `AS303` | error | Expression syntax error |
+| `AS304` | error | Expression references an unknown or non-upstream step |
+| `AS305` | error | Unknown state key |
+| `AS306` | warning | Workflow input field not declared |
+| `AS307` | error | Step input key not declared by its target |
+| `AS308` | warning | Required input of the step's target is not provided |
+| `AS309` | error | Literal step input does not match the target's input schema |
+| `AS310` | error | Workflow calls itself |
+| `AS311` | warning | State key is read before any upstream step writes it |
+| `AS312` | error | Unknown expression root or function |
+| `AS401` | error | Unknown built-in metric |
+| `AS402` | error | Judge metric has no judge model |
+| `AS403` | warning | Requirement id not found in specs |
+| `AS404` | warning | Metric needs a runner other than the suite's |
+| `AS405` | error | Dataset line is not valid |
+| `AS406` | error | Duplicate dataset case id |
+| `AS500` | error | Value looks like an inline secret |
+| `AS501` | warning | Environment variable is not defined in any environment |
+| `AS502` | warning | Secret is not listed by any environment |
+| `AS600` | warning | Skill requires a tool the agent does not bind |
+
+`AS101` is a warning for agents, tools, workflows and eval suites and an error for skills (reported as `AS103`), because Agent Skills requires it. `AS209` is a warning because the Pipeline kind is reserved but not defined in v1alpha1.
+
+## 10. Versioning and compatibility
+
+- The `apiVersion` carries the specification version. `v1alpha1` documents stay readable by every `0.x` release of the reference tooling; later alphas will ship a converter.
+- The manifest's `spec.agentspec` is the range of tooling versions the project was written for (PEP 440 specifier). Tools SHOULD warn when they are outside it.
+- Once `v1` is published, a field or rule is removed only after a deprecation period of at least 12 months, following MCP's practice.
+
+## 11. Conformance
+
+- A **document** conforms when it validates against its kind's schema.
+- A **project** conforms when `agent-spec validate` reports no errors.
+- A **validator** conforms when it passes `tests/test_validator.py` (one case per rule in section 9).
+- A **build target** conforms when it passes the conformance suite in `agent_spec.conformance` (Phase 7).

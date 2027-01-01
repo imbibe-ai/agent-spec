@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). Specification changes are marked **spec**.
+
+## [Unreleased]
+
+### Added
+- Python SDK `agent_spec` (Phase 4): loader with discovery by `apiVersion` and `kind`, Pydantic v2 models for every kind, typed references, the `${{ }}` expression language, workflow graph helpers, effective-approval policy, and a validator with stable diagnostic codes `AS001`–`AS600`.
+- `pyproject.toml` packaging (`agent-spec`, Python 3.11+, Apache-2.0); schemas ship inside the wheel.
+- SPECIFICATION.md (v1alpha1), VISION.md, ARCHITECTURE.md, CONTRIBUTING.md, GOVERNANCE.md, SECURITY.md.
+- **spec** `mcpServers[].toolPolicies`: side-effect class and approval rule per MCP tool. Undeclared MCP tools are treated as `external`.
+- **spec** The workflow expression language is defined (section 6.2): a GitHub Actions-like subset with no arithmetic.
+- Example: native tool implementation `src/tools/citations.py` for the research assistant.
+
+### Changed
+- `scripts/validate_examples.py` now uses the SDK and runs every validation pass.
+- The project now lives at `imbibe-ai/agent-spec`.
+
+## [0.0.1] - Phase 1
+
+### Added
+- Competitive and gap analysis, proposed architecture, project structure, draft `v1alpha1` schemas for Project, Agent, Skill (Agent Skills mirror), Tool, Workflow and EvalSuite, the research-assistant example and schema tests.

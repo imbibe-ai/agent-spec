@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agent-spec"
+version = "0.1.0.dev0"
+description = "Universal Specification for Agentic AI Development: schemas, validator, CLI and framework adapters. An open-source initiative by Imbibe AI."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Imbibe AI" }]
+keywords = ["agents", "llm", "specification", "mcp", "agent-skills", "langgraph", "crewai", "openai-agents", "google-adk"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Libraries",
+]
+dependencies = [
+  "pydantic>=2.6",
+  "pyyaml>=6",
+  "jsonschema>=4.18",
+  "referencing>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/imbibe-ai/agent-spec"
+Issues = "https://github.com/imbibe-ai/agent-spec/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_spec"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "agent_spec/_schemas"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "schemas", "tests", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

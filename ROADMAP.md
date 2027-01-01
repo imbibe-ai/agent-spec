@@ -1,6 +1,6 @@
 # Roadmap
 
-> Status: **Phase 1 proposal for review.** Dates are left out on purpose until the MVP scope is agreed.
+> Status: **Phase 1 merged. Phases 4–8 arrive as one pull request each.** Dates are left out on purpose until the MVP scope is agreed.
 
 ## MVP (v0.1): "validate and build one real project to two targets"
 
@@ -50,4 +50,7 @@ The smallest release that is useful on its own and proves the idea:
 - **D1 Naming** (Oracle already publishes "Open Agent Specification (Agent Spec)").
 - **D2 Agent/workflow format**: own small core with Oracle export (proposed) or adopt Oracle's format.
 - **D3 Lifecycle**: extend Spec Kit (proposed) or build our own.
-- **Home repo**: the brief names `imbibe-ai/agent-spec`; this work is in `surya08084/agent-spec` because that is the repository available to us; we did not find an `imbibe-ai` organization. GitHub's repository transfer keeps history, issues and PRs if it moves later.
+
+Until D1–D3 are decided, the implementation follows the proposed options: the name stays `agent-spec`, agents and workflows use our own small core, and lifecycle templates stay compatible with Spec Kit's layout.
+
+- **Home repo**: settled. The project lives at [`imbibe-ai/agent-spec`](https://github.com/imbibe-ai/agent-spec); it moved there from a personal repository with its history, issues and pull requests.
