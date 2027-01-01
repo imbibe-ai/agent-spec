@@ -30,6 +30,9 @@ spec:
       args: [arxiv-mcp-server]      # illustrative server name
       protocolVersion: "2026-07-28"
       allowTools: [search_papers, read_paper]
+      toolPolicies:
+        search_papers: { sideEffects: read }
+        read_paper: { sideEffects: read }
 
   environments:
     dev:

@@ -131,6 +131,22 @@ properties:
               description: If set, only these tools from the server can be bound. Default is none.
               type: array
               items: { type: string }
+            toolPolicies:
+              description: >
+                Side-effect class and approval rule per MCP tool, keyed by tool name.
+                MCP servers report hints only at run time, so the validator needs them
+                here. A tool with no entry is treated as sideEffects external.
+              type: object
+              additionalProperties:
+                type: object
+                required: [sideEffects]
+                additionalProperties: false
+                properties:
+                  sideEffects: { enum: [none, read, write, external] }
+                  approval: { enum: [never, first-use, always] }
+                allOf:
+                  - if: { properties: { sideEffects: { enum: [write, external] } } }
+                    then: { required: [approval] }
           allOf:
             - if: { properties: { transport: { const: stdio } } }
               then: { required: [command] }

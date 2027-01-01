@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-D47A2A?style=flat-square&labelColor=2B0B00"></a>
-  <img alt="Status: Phase 1 draft" src="https://img.shields.io/badge/status-phase%201%20draft-8B5CF6?style=flat-square&labelColor=2B0B00">
+  <img alt="Status: pre-alpha" src="https://img.shields.io/badge/status-pre--alpha-8B5CF6?style=flat-square&labelColor=2B0B00">
   <img alt="Spec: v1alpha1" src="https://img.shields.io/badge/spec-v1alpha1-0066FF?style=flat-square&labelColor=2B0B00">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-00D4FF?style=flat-square&labelColor=2B0B00">
 </p>
@@ -17,7 +17,7 @@
 
 It is **not** another agent runtime. It composes the open standards that already exist and adds only what none of them cover.
 
-> **Status: Phase 1 (research and proposal).** This repository currently holds the research, the proposed architecture and draft `v1alpha1` schemas for review. There is no SDK or CLI yet. See the [roadmap](ROADMAP.md).
+> **Status: pre-alpha.** The `v1alpha1` specification, schemas and Python SDK with its validator are here. The CLI, framework adapters and evaluation runner are arriving phase by phase; see the [roadmap](ROADMAP.md). Nothing is published to PyPI yet.
 
 ## Why
 
@@ -103,15 +103,41 @@ spec:
 
 The full worked example is in [`examples/research-assistant/`](examples/research-assistant/).
 
-## Try the draft schemas
+## Quick start
 
 ```bash
-pip install -r requirements-dev.txt
-python scripts/validate_examples.py
-pytest tests/
+git clone https://github.com/imbibe-ai/agent-spec && cd agent-spec
+pip install -e ".[dev]"
+pytest
 ```
 
-## Phase 1 documents
+Validate a project from Python:
+
+```python
+import agent_spec
+
+report = agent_spec.validate("examples/research-assistant")
+for d in report.diagnostics:
+    print(d.format(report.bundle.root))
+# evals/research-quality/eval.yaml [spec/metrics/2/metric]: warning AS404: ragas/faithfulness is computed by the 'ragas' runner ...
+
+bundle = agent_spec.load_project("examples/research-assistant")
+print(bundle.agents["researcher"].doc.spec.role)
+```
+
+Every rule the validator applies has a stable code, listed in [SPECIFICATION.md](SPECIFICATION.md#9-validation-rules).
+
+## Documents
+
+| Document | What it covers |
+|---|---|
+| [VISION.md](VISION.md) | Why Agent Spec exists and what it will not become |
+| [SPECIFICATION.md](SPECIFICATION.md) | The normative v1alpha1 specification |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the reference implementation is built |
+| [ROADMAP.md](ROADMAP.md) | MVP scope and phases |
+| [CONTRIBUTING.md](CONTRIBUTING.md) · [GOVERNANCE.md](GOVERNANCE.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md) | Working on the project |
+
+## Phase 1 research
 
 1. [Competitive analysis](docs/research/01-competitive-analysis.md): what each existing standard and framework covers, with sources
 2. [Gap analysis](docs/research/02-gap-analysis.md): what is missing, and what Agent Spec should not do
@@ -126,7 +152,7 @@ Prefer existing standards · vendor and framework neutrality · security by defa
 
 ## Contributing
 
-This is an early proposal and feedback is the most useful contribution right now. Open an issue on any of the open questions in the Phase 1 documents. CONTRIBUTING.md, GOVERNANCE.md and SECURITY.md arrive in Phase 2.
+Feedback on the specification is the most useful contribution right now. See [CONTRIBUTING.md](CONTRIBUTING.md); security reports go through [SECURITY.md](SECURITY.md).
 
 ## License
 
