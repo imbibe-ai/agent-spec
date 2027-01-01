@@ -32,8 +32,11 @@ flowchart TB
 | `agent_spec.graph` | Cycle detection, topological waves, ancestors and descendants of workflow steps. |
 | `agent_spec.policy` | Effective approval rule for every agent–tool binding. |
 | `agent_spec.diagnostics` | `Diagnostic` with stable codes (`AS###`), severity, file and location. |
+| `agent_spec.scaffold` | `init` and `add-*`: writes documents from templates so a new project validates with no warnings; binds tools and skills to agents with ruamel.yaml so comments survive. |
+| `agent_spec.lifecycle` | Reads `specs/` and reports each feature's stage (Constitution → Release) and requirement coverage. |
+| `agent_spec.cli` | The Typer app behind `agent-spec`. Thin: every command calls an SDK function. |
 
-Later phases add `cli`, `runtime`, `adapters`, `evaluation` and `conformance`; each section below is filled in by the pull request that adds it.
+Later phases add `runtime`, `adapters`, `evaluation` and `conformance`; each section below is filled in by the pull request that adds it.
 
 ## Validation passes
 
