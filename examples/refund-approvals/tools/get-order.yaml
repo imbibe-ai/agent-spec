@@ -1,0 +1,24 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Tool
+metadata:
+  name: get-order
+  version: 0.1.0
+spec:
+  description: Look up an order by id. Returns the amount, delivery date and refund status.
+  implementation:
+    python: src/tools/orders.py:get_order
+  input:
+    type: object
+    required: [orderId]
+    properties:
+      orderId: { type: string, pattern: "^ORD-[0-9]{4}$" }
+  output:
+    type: object
+    properties:
+      orderId: { type: string }
+      amount: { type: number }
+      deliveredDaysAgo: { type: integer }
+      refunded: { type: boolean }
+  sideEffects: read
+  errors:
+    - { code: NOT_FOUND, description: No order with that id. }

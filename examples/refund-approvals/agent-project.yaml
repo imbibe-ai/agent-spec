@@ -1,0 +1,25 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Project
+metadata:
+  name: refund-approvals
+  version: 0.1.0
+  description: A customer-support workflow that decides refunds, with a person approving every payment and a manager reviewing large ones.
+spec:
+  agentspec: ">=0.1,<0.2"
+  license: Apache-2.0
+  runtime:
+    python: ">=3.11"
+  entrypoint: workflow:refund-desk
+
+  models:
+    default:
+      provider: anthropic
+      model: ${DEFAULT_MODEL}
+      apiKey: secret:ANTHROPIC_API_KEY
+
+  environments:
+    dev:
+      variables: { DEFAULT_MODEL: "set-me" }
+      secrets: [secret:ANTHROPIC_API_KEY, secret:PAYMENTS_TOKEN]
+
+  targets: [langgraph, openai-agents, crewai, google-adk]

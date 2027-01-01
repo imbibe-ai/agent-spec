@@ -1,0 +1,80 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Workflow
+metadata:
+  name: refund-desk
+  version: 0.1.0
+  description: >
+    Triage the request and read the policy in parallel. Large eligible refunds need a manager's decision (a human input step);
+    every refund payment needs an operator's approval (the issue-refund tool's own rule). Always reply.
+spec:
+  input:
+    type: object
+    required: [message]
+    properties:
+      message: { type: string }
+  state:
+    decision: { type: object }
+    limit: { type: number }
+    refundId: { type: [string, "null"] }
+  steps:
+    - id: triage
+      type: agent
+      agent: agent:triage
+      with: { message: "${{ workflow.input.message }}" }
+      writes: { decision: "${{ steps.triage.output }}" }
+      onError: { strategy: retry, maxRetries: 1 }
+
+    - id: policy
+      type: tool
+      tool: tool:refund-policy
+      with: {}
+      writes: { limit: "${{ steps.policy.output.autoApproveLimit }}" }
+
+    - id: manager-review
+      type: human
+      needs: [triage, policy]
+      when: "${{ state.decision.eligible && state.decision.amount > state.limit }}"
+      human:
+        kind: input
+        prompt: A refund above the auto-approve limit needs a manager's decision.
+        approvers: [support-managers]
+        timeoutSeconds: 86400
+        inputSchema:
+          type: object
+          required: [approved]
+          properties:
+            approved: { type: boolean }
+            note: { type: string }
+
+    - id: refund
+      type: tool
+      tool: tool:issue-refund
+      needs: [manager-review]
+      when: "${{ state.decision.eligible && (state.decision.amount <= state.limit || steps.manager-review.output.approved) }}"
+      with:
+        orderId: "${{ state.decision.orderId }}"
+        amount: "${{ state.decision.amount }}"
+      writes: { refundId: "${{ steps.refund.output.refundId }}" }
+      onError: { strategy: continue }
+
+    - id: reply
+      type: agent
+      agent: agent:replier
+      needs: [triage, refund]
+      with:
+        decision: "${{ state.decision }}"
+        refundId: "${{ state.refundId }}"
+
+  output:
+    schema:
+      type: object
+      properties:
+        status: { type: string }
+        managerReview: { type: string }
+        refundId: { type: [string, "null"] }
+        reply: { type: string }
+    from:
+      status: "${{ steps.refund.status }}"
+      managerReview: "${{ steps.manager-review.status }}"
+      refundId: "${{ state.refundId }}"
+      reply: "${{ steps.reply.output.reply }}"

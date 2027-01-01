@@ -1,0 +1,31 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Agent
+metadata:
+  name: triage
+  version: 0.1.0
+spec:
+  role: Read a refund request, look up the order, and decide whether it is eligible under the policy.
+  instructions:
+    text: |
+      Find the order id in the customer's message (it looks like ORD-1234) and call get_order.
+      A refund is eligible when the order was delivered less than 30 days ago and has not been refunded.
+      Refund the full order amount when eligible, otherwise 0. Explain the decision in one sentence.
+  model: model:default
+  tools:
+    - tool:get-order
+  input:
+    type: object
+    required: [message]
+    properties:
+      message: { type: string }
+  output:
+    type: object
+    required: [orderId, eligible, amount, reason]
+    properties:
+      orderId: { type: string }
+      eligible: { type: boolean }
+      amount: { type: number, minimum: 0 }
+      reason: { type: string }
+  permissions:
+    requireApprovalFor: [write, external]
+    limits: { maxToolCalls: 3, timeoutSeconds: 60 }

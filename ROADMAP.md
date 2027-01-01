@@ -1,6 +1,18 @@
 # Roadmap
 
-> Status: **Phase 1 merged. Phases 4–8 arrive as one pull request each.** Dates are left out on purpose until the MVP scope is agreed.
+> Status: **MVP implemented, in review.** Phase 1 is merged; Phases 4–8 are pull requests #5–#9. Dates are left out on purpose.
+
+| Phase | Pull request | Delivered |
+|---|---|---|
+| 1. Research | #1–#4 (merged) | Competitive and gap analysis, architecture, structure, draft schemas |
+| 2–3. Vision, scope, schemas | in #5 | VISION.md, SPECIFICATION.md (v1alpha1), GOVERNANCE.md; schemas final for the MVP kinds |
+| 4. SDK + validator | #5 | `agent_spec` package, Pydantic models, 60 validation rules with codes |
+| 5. CLI + scaffolding | #6 | `agent-spec init`, `add-*`, `new-spec`, `validate`, `status`; lifecycle templates |
+| 6. Adapters | #7 | LangGraph, OpenAI Agents SDK, CrewAI, Google ADK; portability matrix; build reports |
+| 7. Evaluation | #8 | `agent-spec evaluate`, built-in metrics, budgets, baselines, reports; conformance suite (27/27 on all four) |
+| 8. Examples | #9 | research-assistant, docs-qa (RAG), refund-approvals (human in the loop); getting-started guide |
+
+The MVP scope below was exceeded in one place: CrewAI and Google ADK targets, planned for v0.2, are in the MVP because the shared runtime made them cheap and the conformance suite keeps them honest.
 
 ## MVP (v0.1): "validate and build one real project to two targets"
 
@@ -41,7 +53,7 @@ The smallest release that is useful on its own and proves the idea:
 
 ## After the MVP
 
-- **v0.2:** CrewAI and ADK targets; promptfoo and RAGAS runners; Spec Kit preset adding Evaluate and Release stages; Policy kind.
+- **v0.2:** promptfoo and RAGAS runner plugins; Spec Kit preset adding Evaluate and Release stages; Policy kind; native workflow mapping for ADK 2 graph workflows and CrewAI Flows where they can express the step semantics; enforcing `maxTokensPerRun`.
 - **v0.3:** Pipeline (RAG) and Deployment kinds; Docker and Kubernetes templates; A2A Agent Card generation; Oracle Agent Spec export with round-trip tests.
 - **v1.0:** Stable `v1` apiVersion, deprecation policy modeled on MCP's (minimum 12 months), independent governance.
 

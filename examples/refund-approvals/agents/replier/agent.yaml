@@ -1,0 +1,24 @@
+apiVersion: agentspec.imbibe.ai/v1alpha1
+kind: Agent
+metadata:
+  name: replier
+  version: 0.1.0
+spec:
+  role: Write a short, kind reply to the customer about their refund.
+  instructions:
+    text: Write two or three sentences. State the outcome and, if a refund was issued, its id. Never promise anything else.
+  model: model:default
+  strategy: single-turn
+  input:
+    type: object
+    required: [decision]
+    properties:
+      decision: { type: object }
+      refundId: { type: [string, "null"] }
+  output:
+    type: object
+    required: [reply]
+    properties:
+      reply: { type: string, maxLength: 600 }
+  guardrails:
+    - { name: builtin/pii-redaction, stage: output, onFail: redact }
